@@ -122,6 +122,14 @@ details summary{cursor:pointer;color:var(--deep);font-weight:500;font-size:14px}
 .kpi em{font-style:normal;font-size:12px;color:var(--ok);display:block}
 .rule{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
 .rule:first-of-type{border-top:0}
+.spot{padding:12px 0;border-top:1px solid var(--line)}
+.spot:first-of-type{border-top:0;padding-top:0}
+.spoth{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.spotf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.grid2.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:1000px){.grid2.even{grid-template-columns:minmax(0,1fr)}}
+.btn{white-space:nowrap}
+.btn.sm{min-height:32px;padding:5px 12px;font-size:13px}
 .lock{font-size:12px;color:var(--soft);white-space:nowrap}
 input[type=range]{width:100%;accent-color:var(--blue)}
 input[type=number],textarea.in{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;width:8em}
@@ -286,13 +294,13 @@ const VIEWS = {
     $('#page').innerHTML = `<div class="crumb">Admin</div><div class="head"><div class="l"><h1>Auto-receipt rules</h1></div><span class="muted small">Owned by the controller</span></div>
       <div class="kpis"><div class="kpi"><span>Receipt on file when invoice arrives</span><b class="num">71%</b><em>was 30% before</em></div><div class="kpi"><span>Median days to receipt</span><b class="num">1.4</b><em>was 15+</em></div><div class="kpi"><span>PO invoices held, no receipt</span><b class="num">9%</b><em>was about 40%</em></div><div class="kpi"><span>Sample checks failed</span><b class="num">0.6%</b><em>limit: 1%</em></div></div>
       <p class="muted small" style="margin:-8px 0 16px">Sample figures for month 3 with design partners.</p>
-      <div class="grid2"><div class="box"><h2>When Billy may receive on its own</h2>
+      <div class="grid2 even"><div class="box"><h2>When Billy may receive on its own</h2>
         <div class="rule"><div><b>Independent evidence for every term</b><div class="muted small">A delivery email, report, timesheet or prior receipt. The vendor's invoice never counts.</div></div><span class="lock">Always on</span></div>
         <div class="rule"><div><b>Confirmed history</b><div class="muted small">At least 2 earlier periods on the same PO line confirmed by a person, same amount</div></div><span class="lock">Always on</span></div>
         <div class="rule"><div><label for="cap"><b>Limit per receipt</b></label><div class="muted small">Above this, a person always confirms</div></div><b class="num" id="capv">${money(S.cap)}</b><input id="cap" type="range" min="0" max="50000" step="2500" value="${S.cap}" style="grid-column:1/-1"></div>
         <div class="rule"><div><label for="smp"><b>Spot-check sample</b></label><div class="muted small">Share of auto-receipts sent to finance for review</div></div><b class="num" id="smpv">${S.smp}%</b><input id="smp" type="range" min="5" max="50" step="5" value="${S.smp}" style="grid-column:1/-1"></div>
         <div class="callout" id="eff" style="margin-top:8px"></div></div>
-      <div class="box"><h2>This month's spot checks</h2>${samples.map(([v, po, a, e], i) => `<div class="term"><div><b>${v}</b> <span class="muted small num">${po} · ${money(a)}</span><div class="small muted">${e}</div><div style="margin-top:4px">${PV.auto()}</div></div><div>${S.samples[i] ? `<span class="st ${S.samples[i] === 'ok' ? 's-ok' : 's-bad'}">${S.samples[i] === 'ok' ? 'Looks right' : 'Flagged'}</span>` : `<div class="row"><button class="btn sm" data-sm="${i}" data-v="ok">Looks right</button><button class="btn sec sm" data-sm="${i}" data-v="bad">Flag</button></div>`}</div></div>`).join('')}</div></div>`;
+      <div class="box"><h2>This month's spot checks</h2>${samples.map(([v, po, a, e], i) => `<div class="spot"><div class="spoth"><b>${v}</b><span class="num small muted">${money(a)}</span></div><div class="small muted"><span class="num">${po}</span> · ${e}</div><div class="spotf">${PV.auto()}${S.samples[i] ? `<span class="st ${S.samples[i] === 'ok' ? 's-ok' : 's-bad'}">${S.samples[i] === 'ok' ? 'Checked' : 'Flagged'}</span>` : `<span class="row"><button class="btn sm" data-sm="${i}" data-v="ok">Looks right</button><button class="btn sec sm" data-sm="${i}" data-v="bad">Flag</button></span>`}</div></div>`).join('')}</div></div>`;
     const upd = () => { S.cap = +$('#cap').value; S.smp = +$('#smp').value; const e = Math.round(64 * Math.min(1, S.cap / 20000) ** 0.6); $('#capv').textContent = money(S.cap); $('#smpv').textContent = S.smp + '%'; $('#eff').innerHTML = `With these limits, about <b class="num">${e}</b> of 142 PO lines a month would be received automatically, and <b class="num">${Math.ceil(e * S.smp / 100)}</b> of those come to finance for a spot check.`; };
     $('#cap').oninput = upd; $('#smp').oninput = upd; upd();
     $$('[data-sm]').forEach(b => b.onclick = () => { S.samples[b.dataset.sm] = b.dataset.v; toast(b.dataset.v === 'ok' ? 'Marked as checked' : 'Flagged. The receipt goes back to the requester.'); VIEWS.settings(); });
