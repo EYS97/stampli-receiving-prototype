@@ -199,7 +199,7 @@ const TERMS0 = [
   { id: 't3', label: 'Amount matches the PO: $12,000 per month', ev: 'PO line (checked when the invoice arrives, never used as proof of work)', src: SOW[1] }];
 
 const CLOCK = { c1: 'Oct 28, 2026', c2: 'Dec 1, 2026', c3: 'Dec 5, 2026', c4: 'Mar 2, 2027' };
-const S = { clock: 'c1', step: 0, guide: window.innerWidth > 640, po: 'draft', terms: null, drafting: false, editing: null, poTab: 'overview', nov: null, feb: null, janUndo: false, inv: 'NW-1187', exc: {}, excSel: 'x1', cap: 15000, smp: 10, samples: {} };
+const S = { clock: 'c1', step: 0, guide: window.innerWidth > 1180, po: 'draft', terms: null, drafting: false, editing: null, poTab: 'overview', nov: null, feb: null, janUndo: false, inv: 'NW-1187', exc: {}, excSel: 'x1', cap: 15000, smp: 10, samples: {} };
 const after = c => ['c1', 'c2', 'c3', 'c4'].indexOf(S.clock) >= ['c1', 'c2', 'c3', 'c4'].indexOf(c);
 
 /* guide steps: each sets route, clock and persona */
