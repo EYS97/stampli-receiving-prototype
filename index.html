@@ -82,6 +82,7 @@ h2{font-size:14px;font-weight:600;margin:0}
 .pbd{padding:16px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:6px;padding:0 14px;height:34px;background:var(--bl);color:#fff;font-weight:500;font-size:13px;white-space:nowrap;transition:background .12s,border-color .12s}
 .btn:hover{background:var(--bld)}
+a.btn{text-decoration:none}a.btn:hover{text-decoration:none}
 .btn:disabled{background:#B7D9FB;cursor:not-allowed}
 .btn.sec{background:var(--sf);color:var(--tx);border-color:var(--ln2)}
 .btn.sec:hover{background:#F3F4F6}
@@ -222,7 +223,7 @@ input.in:focus,textarea.in:focus{outline:0;border-color:var(--bl);box-shadow:0 0
 .xi:hover{background:#F8FAFC}
 .xi[aria-selected=true]{background:var(--bll);box-shadow:inset 2px 0 0 var(--bl)}
 .xi .dot{width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--wa)}
-.xi .dot.er{background:var(--er)}.xi .dot.bl{background:var(--bl)}.xi .dot.done{background:#C9CED6}
+.xi .dot.er{background:var(--er)}.xi .dot.bl{background:var(--bl)}.xi .dot.rs{background:#C9CED6}
 .xi.res .v{color:var(--tx2)}
 .xi .v{font-weight:600}
 .xi .d{grid-column:2/4;color:var(--tx2);font-size:13px}
@@ -257,6 +258,11 @@ input.in:focus,textarea.in:focus{outline:0;border-color:var(--bl);box-shadow:0 0
 input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--bl);height:20px}
 .impact{padding:12px 16px;background:var(--sf2);font-size:13px;color:var(--tx2);border-radius:0 0 8px 8px}
 .impact b{color:var(--tx)}
+.spot{padding:14px 16px;border-bottom:1px solid var(--ln)}
+.spot:last-child{border-bottom:0}
+.spoth{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.spotf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.spota{display:inline-flex;gap:6px;margin-left:auto}
 .prog{height:4px;background:#EEF0F3;border-radius:2px;overflow:hidden;width:80px}
 .prog i{display:block;height:100%;background:var(--bl);transition:width .2s}
 </style>
@@ -520,7 +526,7 @@ const VIEWS = {
     const sel = all.find(x => x.id === S.excSel);
     $('#page').innerHTML = `<div class="ph"><div><h1>Receiving exceptions</h1><div class="meta"><span><b>${open.length}</b> need a decision</span><span>138 of 142 PO lines this month were received without AP</span></div></div></div>
       <div class="split md"><div class="panel"><div class="filt" role="group" aria-label="Filter"><button data-f="open" aria-pressed="${S.excF === 'open'}">Needs decision · ${open.length}</button><button data-f="res" aria-pressed="${S.excF === 'res'}">Resolved · ${res.length}</button></div>
-      ${list.length ? list.map(x => `<button class="xi ${S.exc[x.id] ? 'res' : ''}" data-x="${x.id}" aria-selected="${x.id === sel.id}"><span class="dot ${S.exc[x.id] ? 'done' : x.sev}"></span><span class="v">${x.v}</span><span class="xs faint num">${x.age}</span><span class="d">${x.short}</span></button>`).join('') : `<div class="empty">${S.excF === 'open' ? 'Nothing needs a decision. Every receipt this month is settled.' : 'No resolved exceptions yet.'}</div>`}</div>
+      ${list.length ? list.map(x => `<button class="xi ${S.exc[x.id] ? 'res' : ''}" data-x="${x.id}" aria-selected="${x.id === sel.id}"><span class="dot ${S.exc[x.id] ? 'rs' : x.sev}"></span><span class="v">${x.v}</span><span class="xs faint num">${x.age}</span><span class="d">${x.short}</span></button>`).join('') : `<div class="empty">${S.excF === 'open' ? 'Nothing needs a decision. Every receipt this month is settled.' : 'No resolved exceptions yet.'}</div>`}</div>
       <div class="panel fade" id="xd"></div></div>`;
     $$('[data-f]').forEach(b => b.onclick = () => { S.excF = b.dataset.f; const l = S.excF === 'open' ? excRows().filter(x => !S.exc[x.id]) : excRows().filter(x => S.exc[x.id]); if (l[0]) S.excSel = l[0].id; VIEWS.exceptions(); });
     $$('[data-x]').forEach(b => b.onclick = () => { S.excSel = b.dataset.x; VIEWS.exceptions(); });
@@ -552,7 +558,7 @@ const VIEWS = {
           <div class="ctrl"><div><label for="smpn"><b style="font-weight:600">Spot-check sample</b></label><div class="xs faint">Share of auto-receipts sent to finance for review</div></div><div class="val"><input class="in num" id="smpn" type="number" min="5" max="50" step="5" value="${S.smp}" style="width:70px"><span class="faint">%</span></div><input id="smp" type="range" min="5" max="50" step="5" value="${S.smp}" aria-label="Spot-check sample"></div>
           <div class="impact" id="eff"></div></div></div>
       <div class="panel"><div class="phd"><div><h2>Spot checks · January</h2><div class="xs faint">${reviewed} of ${samples.length} reviewed</div></div><span class="prog"><i style="width:${reviewed / samples.length * 100}%"></i></span></div>
-        <table><tbody>${samples.map(([v, po, a, e], i) => `<tr><td><div class="row" style="justify-content:space-between"><b style="font-weight:600">${v}</b><span class="num">${money(a)}</span></div><div class="xs faint num">${po}</div><div class="small muted" style="margin:4px 0 8px">${e}</div><div class="row" style="justify-content:space-between">${PV.auto()}${S.samples[i] ? `<span class="st ${S.samples[i] === 'ok' ? 'ok' : 'er'}">${S.samples[i] === 'ok' ? 'Checked' : 'Flagged to requester'}</span>` : `<span class="row"><button class="btn sm" data-sm="${i}" data-v="ok">Looks right</button><button class="btn sec sm" data-sm="${i}" data-v="bad">Flag</button></span>`}</div></td></tr>`).join('')}</tbody></table></div></div>`;
+        ${samples.map(([v, po, a, e], i) => `<div class="spot"><div class="spoth"><b style="font-weight:600">${v}</b><span class="num">${money(a)}</span></div><div class="xs faint num">${po}</div><div class="small muted" style="margin:4px 0 10px">${e}</div><div class="spotf">${PV.auto()}${S.samples[i] ? `<span class="st ${S.samples[i] === 'ok' ? 'ok' : 'er'}">${S.samples[i] === 'ok' ? 'Checked' : 'Flagged to requester'}</span>` : `<span class="spota"><button class="btn sm" data-sm="${i}" data-v="ok">Looks right</button><button class="btn sec sm" data-sm="${i}" data-v="bad">Flag</button></span>`}</div></div>`).join('')}</div></div>`;
     const upd = (src) => {
       if (src === 'r1') $('#capn').value = $('#cap').value; if (src === 'n1') $('#cap').value = $('#capn').value;
       if (src === 'r2') $('#smpn').value = $('#smp').value; if (src === 'n2') $('#smp').value = $('#smpn').value;
@@ -667,7 +673,7 @@ function novOutcome() {
   const n = S.nov && ['yes', 'part', 'no'].includes(S.nov.kind) ? S.nov : null;
   if (!n) return { st: 'Awaiting receipt', cls: 'bl', m: ['', ''] };
   if (n.kind === 'yes') return { st: 'Ready to pay', cls: 'ok', m: ['ok', 'ok'] };
-  if (n.kind === 'part') return { st: 'Needs attention', cls: 'wa', m: ['wa', 'wa'] };
+  if (n.kind === 'part') return S.exc.x0 && S.exc.x0.kind === 'acc' ? { st: `Partial payment · ${money(n.amt)}`, cls: 'ok', m: ['wa', 'wa'] } : { st: 'Needs attention', cls: 'wa', m: ['wa', 'wa'] };
   return { st: 'On hold', cls: 'er', m: ['wa', 'wa'] };
 }
 function invRows() {
@@ -675,22 +681,24 @@ function invRows() {
   return [
     { id: 'NW-1187', v: 'Northwind Analytics', po: 'PO-20418', amt: 12000, due: 'Jan 4', st: nw.st, cls: nw.cls, m: nw.m },
     { id: 'AO-55120', v: 'Acme Office Supply', po: 'PO-20377', amt: 1840, due: 'Jan 3', st: 'Ready to pay', cls: 'ok', m: ['ok', 'ok'] },
-    { id: 'CX-9021', v: 'Corvex IT Supply', po: 'PO-20433', amt: 8450, due: 'Jan 3', st: 'Needs attention', cls: 'wa', m: ['wa', 'wa'] },
-    { id: 'BP-2208', v: 'BrightPath Cleaning', po: 'PO-20102', amt: 3200, due: 'Jan 2', st: 'Awaiting receipt', cls: 'bl', m: ['', ''] }];
+    { id: 'CX-9021', v: 'Corvex IT Supply', po: 'PO-20433', amt: 8450, due: 'Jan 3', ...(S.exc.x1 && S.exc.x1.kind === 'acc' ? { st: 'Partial payment · 3 of 5', cls: 'ok' } : S.exc.x1 ? { st: 'Reassigned to Noa Peretz', cls: 'bl' } : { st: 'Needs attention', cls: 'wa' }), m: ['wa', 'wa'] },
+    { id: 'BP-2208', v: 'BrightPath Cleaning', po: 'PO-20102', amt: 3200, due: 'Jan 2', st: S.exc.x2 ? 'Awaiting receipt · escalated' : 'Awaiting receipt', cls: 'bl', m: ['', ''] }];
 }
 function invDetail(r) {
   const d = $('#invd');
   const docs = (po, rc, iv, l1, l2) => `<div class="m3"><div class="doc"><div class="k">${ic('po')}Purchase order</div><div class="v num">${po[0]}</div><div class="s">${po[1]}</div></div><div class="link ${l1}"><span>${l1 === 'ok' ? ic('check') : l1 === 'wa' ? ic('alert') : ''}</span></div><div class="doc ${rc[2] || ''}"><div class="k">${ic('check')}Receipt</div><div class="v num">${rc[0]}</div><div class="s">${rc[1]}</div></div><div class="link ${l2}"><span>${l2 === 'ok' ? ic('check') : l2 === 'wa' ? ic('alert') : ''}</span></div><div class="doc"><div class="k">${ic('inv')}Invoice</div><div class="v num">${iv[0]}</div><div class="s">${iv[1]}</div></div></div>`;
   if (r.id !== 'NW-1187') {
     const o = { 'AO-55120': ['ok', 'Ready to pay', 'PO, receipt and invoice agree.', [money(1840), 'PO-20377'], [money(1840), 'Office manager · Nov 30'], [money(1840), 'Received Dec 4'], 'ok', 'ok'], 'CX-9021': ['wa', 'Needs attention: 2 laptops not received', 'Noa Peretz (IT) confirmed 3 of 5 from the carrier email; two boxes were monitors sent by mistake. Resolve it in Receiving exceptions.', ['5 × laptop', money(8450)], ['3 × laptop', 'Noa Peretz · Dec 3', 'miss'], ['5 × laptop', money(8450)], 'wa', 'wa'], 'BP-2208': ['bl', 'Awaiting receipt', 'The requester left the company. Billy re-routed the question to Omer Katz (Facilities) on Dec 1 and will escalate if there is no answer.', [money(3200), 'Monthly cleaning'], ['Not yet', 'Asked Omer Katz · Dec 1', 'miss'], [money(3200), 'Received Dec 3'], '', ''] }[r.id];
-    d.innerHTML = `<div class="panel"><div class="phd"><div><h2 class="num">${r.id}</h2><div class="xs faint">${r.v} · due ${r.due}</div></div><b class="num" style="font-size:18px">${money(r.amt)}</b></div><div class="pbd"><div class="verdict ${o[0]}">${ic(o[0] === 'ok' ? 'check' : o[0] === 'bl' ? 'clock' : 'alert')}<div><b>${o[1]}</b>${o[2]}</div></div>${docs(o[3], o[4], o[5], o[6], o[7])}${r.id === 'CX-9021' ? `<a class="btn sec" href="#exceptions">${ic('arrow')}Open in Receiving exceptions</a>` : ''}</div></div>`;
+    if (r.id === 'CX-9021' && S.exc.x1) { o[0] = S.exc.x1.kind === 'acc' ? 'ok' : 'bl'; o[1] = S.exc.x1.kind === 'acc' ? 'Partial payment approved: 3 of 5 laptops' : 'Reassigned to Noa Peretz'; o[2] = S.exc.x1.kind === 'acc' ? `Marcus Lee approved ${money(5070)} for the 3 laptops received. 2 are held and the PO stays open.` : 'Waiting for Noa to confirm the count again.'; }
+    if (r.id === 'BP-2208' && S.exc.x2) { o[2] = S.exc.x2.kind === 'acc' ? 'Escalated to Tal Ben-Ami (Omer\'s manager) with the evidence. Waiting for an answer.' : 'Reassigned to the Facilities team with the evidence.'; }
+    d.innerHTML = `<div class="panel"><div class="phd"><div><h2 class="num">${r.id}</h2><div class="xs faint">${r.v} · due ${r.due}</div></div><b class="num" style="font-size:18px">${money(r.amt)}</b></div><div class="pbd"><div class="verdict ${o[0]}">${ic(o[0] === 'ok' ? 'check' : o[0] === 'bl' ? 'clock' : 'alert')}<div><b>${o[1]}</b>${o[2]}</div></div>${docs(o[3], o[4], o[5], o[6], o[7])}${r.id === 'CX-9021' && !S.exc.x1 ? `<a class="btn sec" href="#exceptions">${ic('arrow')}Open in Receiving exceptions</a>` : ''}</div></div>`;
     return;
   }
   const n = S.nov && ['yes', 'part', 'no'].includes(S.nov.kind) ? S.nov : null;
   const recAmt = !n ? null : n.kind === 'yes' ? 12000 : n.kind === 'part' ? n.amt : 0;
   const v = !n ? ['bl', 'Awaiting receipt', 'Billy asked Dana on Dec 1 and is waiting for her answer. Answer in Dana\'s Slack to see the match complete.']
     : n.kind === 'yes' ? ['ok', 'Ready to pay', 'Receipt was on file 4 days before the invoice. Sent to payment approval, due Jan 4.']
-    : n.kind === 'part' ? ['wa', `Needs attention: receipt is ${money(12000 - n.amt)} short`, 'Dana confirmed part of November. The difference is in Receiving exceptions with her note.']
+    : n.kind === 'part' ? (S.exc.x0 && S.exc.x0.kind === 'acc' ? ['ok', `Partial payment approved: ${money(n.amt)}`, `Marcus Lee approved ${money(n.amt)} and requested a credit note from Northwind for ${money(12000 - n.amt)}.`] : ['wa', `Needs attention: receipt is ${money(12000 - n.amt)} short`, 'Dana confirmed part of November. The difference is in Receiving exceptions with her note.'])
     : ['er', 'On hold: requester reported a problem', 'Dana reported that November wasn\'t delivered as agreed. Billy opened a thread with Northwind.'];
   const cmp = [['Amount', money(12000), recAmt === null ? '—' : money(recAmt), money(12000), recAmt === 12000], ['Period', 'Nov 2026', n ? 'Nov 2026' : '—', 'Nov 2026', !!n], ['Hours', 'Up to 40', n ? '38' : '—', '—', !!n]];
   d.innerHTML = `<div class="panel"><div class="phd"><div><h2 class="num">NW-1187</h2><div class="xs faint">Northwind Analytics · received Dec 5 · due Jan 4</div></div><b class="num" style="font-size:18px">${money(12000)}</b></div><div class="pbd">
@@ -698,7 +706,7 @@ function invDetail(r) {
     ${docs([money(12000), 'PO-20418 · November'], [recAmt === null ? 'Not yet' : money(recAmt), n ? 'Dana Price · ' + n.at : 'Asked Dana · Dec 1', n && n.kind === 'yes' ? '' : 'miss'], [money(12000), 'Received Dec 5'], 'ok', n ? (n.kind === 'yes' ? 'ok' : 'wa') : '')}
     <table class="cmp"><thead><tr><th></th><th class="r">PO</th><th class="r">Receipt</th><th class="r">Invoice</th><th></th></tr></thead><tbody>${cmp.map(([k, a, b2, c, ok]) => `<tr><td class="faint">${k}</td><td class="r num">${a}</td><td class="r num">${b2}</td><td class="r num">${c}</td><td>${ok ? `<span style="color:var(--ok)">${ic('check')}</span>` : n ? `<span style="color:var(--wa)">${ic('alert')}</span>` : ''}</td></tr>`).join('')}</tbody></table>
     ${n ? `<details style="margin-top:12px"><summary>Receipt evidence ${ic('down')}</summary><ul class="evl" style="margin-top:6px"><li><span class="y">${ic('check')}</span><span>Report email from Northwind · Nov 28</span></li><li><span class="y">${ic('check')}</span><span>Timesheet · 38 of 40 hours · Nov 30</span></li><li><span class="y">${ic('check')}</span><span>${PV.hum('Dana Price')} answered in Slack · ${n.at}</span></li></ul></details>` : ''}
-    ${n && n.kind !== 'yes' ? `<div style="margin-top:12px"><a class="btn sec" href="#exceptions">${ic('arrow')}Open in Receiving exceptions</a></div>` : ''}</div></div>`;
+    ${n && n.kind !== 'yes' && !(S.exc.x0 && n.kind === 'part') && !(S.exc.x9 && n.kind === 'no') ? `<div style="margin-top:12px"><a class="btn sec" href="#exceptions">${ic('arrow')}Open in Receiving exceptions</a></div>` : ''}</div></div>`;
 }
 
 function excRows() {
