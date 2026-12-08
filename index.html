@@ -135,6 +135,14 @@ details summary{cursor:pointer;color:var(--deep);font-weight:500;font-size:14px}
 @media(max-width:1000px){.grid2.even{grid-template-columns:minmax(0,1fr)}}
 .btn{white-space:nowrap}
 .btn.sm{min-height:32px;padding:5px 12px;font-size:13px}
+.hl{border-radius:4px;padding:1px 5px;font-weight:600;color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hl-date{background:#E3EEFC;color:#0B4F94}.hl-money{background:#E3F4EA;color:#0F6B45}.hl-qty{background:#EFE8FB;color:#5A3A9E}.hl-doc{background:#FFF1D6;color:#8A4B05}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px;margin-top:8px}
+.fact{border-radius:8px;padding:8px 10px;border-left:0}
+.fact span{display:block;font-size:12px;opacity:.85}
+.fact b{font-weight:600;white-space:nowrap}
+.f-date{background:#E3EEFC;color:#0B4F94}.f-money{background:#E3F4EA;color:#0F6B45}.f-qty{background:#EFE8FB;color:#5A3A9E}.f-doc{background:#FFF1D6;color:#8A4B05}
+.legend2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:12px}
 .lock{font-size:12px;color:var(--soft);white-space:nowrap}
 input[type=range]{width:100%;accent-color:var(--blue)}
 input[type=number],textarea.in{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;width:8em}
@@ -208,7 +216,10 @@ const ICON = { spark: '<svg viewBox="0 0 12 12"><path d="M6 0l1.4 4.6L12 6 7.4 7
 const PV = { sug: t => `<span class="pv pv-sug">${ICON.spark}${t || 'Suggested by Billy'}</span>`, auto: t => `<span class="pv pv-auto">${ICON.spark}${t || 'Auto-received by Billy'}</span>`, hum: t => `<span class="pv pv-hum">${ICON.check}${t}</span>` };
 
 const PEOPLE = { dana: ['DP', 'Dana Price', 'Head of RevOps · requester'], marcus: ['ML', 'Marcus Lee', 'AP specialist'], priya: ['PS', 'Priya Shah', 'Controller'] };
-const SOW = ['Monthly RevOps analytics retainer, Nov 2026 to Apr 2027.', 'Fee: $12,000 per month, billed monthly in arrears.', 'Includes up to 40 consultant hours per month. Hours above 40 require written approval from the client.', 'Deliverable: monthly pipeline and forecast report, sent by the 28th of each month.', 'Timesheets shared monthly in the client\'s shared folder.'];
+const SOW = ['{{doc|Monthly}} RevOps analytics retainer, {{date|Nov 2026 to Apr 2027}}.', 'Fee: {{money|$12,000 per month}}, billed monthly in arrears.', 'Includes {{qty|up to 40 consultant hours}} per month. Hours above 40 require {{doc|written approval}} from the client.', 'Deliverable: {{doc|monthly pipeline and forecast report}}, sent {{date|by the 28th}} of each month.', '{{doc|Timesheets}} shared monthly in the client\'s shared folder.'];
+const FACTS = [['date', 'Term', 'Nov 2026 – Apr 2027'], ['money', 'Fee', '$12,000 / month'], ['qty', 'Hours cap', '40 / month'], ['doc', 'Deliverable', 'Monthly report'], ['date', 'Due', 'By the 28th'], ['doc', 'Proof of hours', 'Shared timesheet']];
+const fmt = t => esc(t).replace(/\{\{(\w+)\|([^}]+)\}\}/g, (m, k, v) => `<mark class="hl hl-${k}">${v}</mark>`);
+const plain = t => t.replace(/\{\{\w+\|([^}]+)\}\}/g, '$1');
 const TERMS0 = [
   { id: 't1', label: 'Monthly pipeline and forecast report delivered', ev: 'Report email from Northwind, by the 28th', src: SOW[3] },
   { id: 't2', label: 'Hours worked up to 40, or overage approved in writing', ev: 'Shared monthly timesheet', src: SOW[2] },
@@ -335,7 +346,7 @@ function poOverview() {
   const tb = $('#tabbody');
   tb.innerHTML = `<div class="grid2"><div><div class="box"><div class="fields"><div><span>Requester</span><strong>Dana Price</strong></div><div><span>Cost center</span><strong>RevOps</strong></div><div><span>Term</span><strong>Nov 2026 to Apr 2027</strong></div><div><span>Total</span><strong class="num">${money(72000)}</strong></div></div></div>
     <div class="box scroll" style="padding:4px 12px"><table><thead><tr><th>Line</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Total</th></tr></thead><tbody><tr><td>RevOps analytics retainer (monthly)</td><td class="r num">6</td><td class="r num">${money(12000)}</td><td class="r num">${money(72000)}</td></tr></tbody></table></div>
-    <div class="box"><div class="row" style="justify-content:space-between"><b>Northwind_SOW_2026.pdf</b><span class="muted small">Attached by Dana · 2 pages</span></div><details style="margin-top:8px"><summary>Show SOW text</summary>${SOW.map(l => `<p class="small" style="margin:6px 0">${esc(l)}</p>`).join('')}</details></div></div>
+    <div class="box"><div class="row" style="justify-content:space-between"><b>Northwind_SOW_2026.pdf</b><span class="muted small">Attached by Dana · 2 pages</span></div><div class="row" style="margin:10px 0 2px">${PV.sug('Key terms found by Billy')}</div><div class="facts">${FACTS.map(([k, l, v]) => `<div class="fact f-${k}"><span>${l}</span><b>${v}</b></div>`).join('')}</div><details style="margin-top:10px"><summary>Show SOW text</summary>${SOW.map(l => `<p class="small" style="margin:6px 0;line-height:1.8">${fmt(l)}</p>`).join('')}<div class="legend2"><span><mark class="hl hl-date">Dates</mark></span><span><mark class="hl hl-money">Amounts</mark></span><span><mark class="hl hl-qty">Quantities</mark></span><span><mark class="hl hl-doc">Deliverables and proof</mark></span></div></details></div></div>
     <div class="box" id="termsbox"></div></div>`;
   terms();
 }
@@ -346,7 +357,7 @@ function terms() {
   const ro = S.po !== 'draft';
   b.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:4px"><h2 style="margin:0">Receipt terms</h2>${ro ? PV.hum('Accepted by Dana') : PV.sug()}</div>
     <p class="small muted" style="margin:0 0 6px">What counts as "received" each month. Billy checks evidence against these and asks you at the end of each month.</p>
-    ${S.terms.map(t => `<div class="term"><div>${S.editing === t.id ? `<input id="ed" value="${esc(t.label)}" aria-label="Edit term">` : `<b>${esc(t.label)}</b>`}<div class="small muted">Evidence: ${esc(t.ev)}</div><details><summary class="small">Why this term?</summary><div class="quote">From the SOW: "${esc(t.src)}"</div></details></div>
+    ${S.terms.map(t => `<div class="term"><div>${S.editing === t.id ? `<input id="ed" value="${esc(t.label)}" aria-label="Edit term">` : `<b>${esc(t.label)}</b>`}<div class="small muted">Evidence: ${esc(t.ev)}</div><details><summary class="small">Why this term?</summary><div class="quote">From the SOW: "${fmt(t.src)}"</div></details></div>
       <div>${ro ? '' : S.editing === t.id ? `<button class="btn sm" data-save="${t.id}">Save</button>` : `<button class="link small" data-edit="${t.id}">Edit</button> · <button class="link small" data-rm="${t.id}">Remove</button>`}</div></div>`).join('')}
     <div class="term"><div><span class="small muted">Who confirms:</span> <b>Dana Price</b> <span class="small muted">· backup: Leo Martin (on the PO thread)</span></div><div></div></div>
     ${ro ? '' : `<p class="small muted" style="margin:8px 0 0">Submitting the PO accepts these terms. You can change them later.</p>`}`;
@@ -399,7 +410,7 @@ function harborCard() {
   else if (h.kind === 'ok') foot = `<div class="reply">✓ You accepted these terms. Billy will ask you at the end of each month.</div>`;
   else foot = `<div class="reply">✓ Billy updated the terms with your change${h.note ? `: "${esc(h.note)}"` : ''}.</div>`;
   return `<div class="att ${h && h.kind !== 'form' ? 'done' : ''}"><div class="row" style="margin-bottom:6px">${h && h.kind !== 'form' ? PV.hum('Accepted by Dana') : PV.sug()}</div><div class="q">Procurement created PO-20441 for you: Harbor Design Co., ${money(6500)} a month.</div><p class="small muted" style="margin:0 0 6px">You didn't raise this one in Stampli, so here's what I'll check each month before it's received:</p>
-    <ul class="ev">${terms.map(t => `<li><span class="w">·</span><span>${t}</span></li>`).join('')}</ul><details><summary class="small">Where did these come from?</summary><p class="small muted" style="margin:6px 0 0">From the signed proposal attached to the PO: "Monthly design retainer, $6,500 per month, deliverables agreed at the start of each month."</p></details>${foot}</div>`;
+    <ul class="ev">${terms.map(t => `<li><span class="w">·</span><span>${t}</span></li>`).join('')}</ul><details><summary class="small">Where did these come from?</summary><p class="small muted" style="margin:6px 0 0">From the signed proposal attached to the PO: "${fmt('{{doc|Monthly}} design retainer, {{money|$6,500 per month}}, {{doc|deliverables}} agreed {{date|at the start of each month}}.')}"</p></details>${foot}</div>`;
 }
 function answer(k, a) {
   const at = k === 'nov' ? 'Dec 1' : 'Mar 2';
