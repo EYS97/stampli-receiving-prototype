@@ -4,465 +4,660 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Receipts That Build Themselves</title>
-<meta name="claude:search" content="An interactive product prototype of AI-assisted receiving inside a procure-to-pay app. A requester sets receipt terms on a purchase order, confirms delivery from a chat card, AP sees matched invoices and an exceptions queue, and a controller sets the auto-receipt rule. Light enterprise SaaS styling with a sidebar, sample data and a collapsible demo guide.">
+<meta name="claude:search" content="An interactive product prototype of AI-assisted receiving inside a procure-to-pay app. A requester sets receipt terms on a purchase order and confirms delivery from a Slack-style or email message, AP reviews matched invoices and an exceptions workspace, and a controller governs the auto-receipt policy. Clean enterprise SaaS styling with a sidebar, split panels, sample data and a discreet demo guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a shipped enterprise finance app, calm, exact, nothing decorative
-   IDEA the P2P app itself; one services PO followed from creation to payment
-   PICTURE each route is the real product surface; a slim guide docks on the right
-   COLOUR ground #F5FAFF, white panels, navy ink #1E3C74, action blue #0088F7; green = human-confirmed/matched, amber = needs attention
-   TYPE Inter (stand-in for Stampli's Aeonik), 600 headings, tabular money
-   LAYOUT laptop: sidebar | content | guide; 720px: guide collapses to a pill; phone: top nav, content, guide as bottom sheet */
-:root{color-scheme:light;--bg:#F5FAFF;--pan:#fff;--ink:#1E3C74;--txt:#22324F;--soft:#5E7397;--line:#DCE7F4;--blue:#0088F7;--deep:#0472C3;--tint:#EAF5FF;--ok:#127A52;--okbg:#E5F5EC;--warn:#A85A07;--warnbg:#FFF3E0;--bad:#B93127;--badbg:#FCEBE9;--grey:#EEF1F6}
+/* VOICE work: a shipped enterprise finance product; quiet, exact, dense where it should be
+   IDEA Stampli's P2P app; one services PO followed from creation to payment across three people
+   PICTURE each route is the working product surface; split panels for record + context
+   COLOUR white surfaces on #F7F8FA, neutral ink, Stampli blue #0088F7 only for primary actions, active nav and Billy; status colours only for status
+   TYPE Inter 400/500/600, 13-14px UI, tabular money
+   LAYOUT 232px sidebar | fluid content; split panels collapse under 1100px; sidebar becomes a top strip under 760px */
+:root{color-scheme:light;--bg:#F7F8FA;--sf:#fff;--sf2:#FAFBFC;--ln:#E6E8EC;--ln2:#D5D9E0;--tx:#111827;--tx2:#4B5565;--tx3:#8A93A3;--bl:#0088F7;--bld:#006FD1;--bll:#EAF4FF;--blm:#B9DBFD;--navy:#1E3C74;--ok:#0E7A4E;--okb:#E8F5EE;--wa:#A2580A;--wab:#FDF3E4;--er:#B42318;--erb:#FDECEA}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--txt);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-button,input,select,textarea{font:inherit;color:inherit}
+body{background:var(--bg);color:var(--tx);font:14px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+a{color:var(--bld)}
+:focus-visible{outline:2px solid var(--bl);outline-offset:2px;border-radius:4px}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ic{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.ic.f{fill:currentColor;stroke:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100%}
-.side{background:var(--pan);border-right:1px solid var(--line);padding:16px 12px;position:sticky;top:0;height:100vh}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);padding:4px 8px 18px;font-size:16px}
-.logo i{width:28px;height:28px;border-radius:8px;background:var(--blue);display:inline-block}
-.side a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;color:var(--txt);text-decoration:none;margin-bottom:2px}
-.side a:hover{background:var(--grey)}
-.side a[aria-current=page]{background:var(--tint);color:var(--deep);font-weight:600}
-.side .grp{font-size:12px;color:var(--soft);padding:14px 10px 6px}
-.cnt{font-size:12px;background:var(--warnbg);color:var(--warn);border-radius:999px;padding:1px 7px;font-weight:600}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+.side{background:var(--sf2);border-right:1px solid var(--ln);padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+.ws{display:flex;align-items:center;gap:10px;padding:6px 8px 16px}
+.ws i{width:28px;height:28px;border-radius:7px;background:var(--navy);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:600;font-size:13px}
+.ws b{display:block;font-weight:600;font-size:14px;line-height:1.2}
+.ws span{font-size:12px;color:var(--tx3)}
+.grp{font-size:11px;font-weight:500;color:var(--tx3);padding:14px 10px 4px;letter-spacing:.01em}
+.nav{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;color:var(--tx2);text-decoration:none;margin-bottom:1px;font-weight:500}
+.nav:hover{background:#EEF0F3;color:var(--tx)}
+.nav[aria-current=page]{background:var(--bll);color:var(--bld)}
+.nav .ct{margin-left:auto;font-size:11px;font-weight:600;background:var(--wab);color:var(--wa);border-radius:999px;padding:0 7px;line-height:18px}
+.nav.ext{margin-top:2px}
 .main{display:flex;flex-direction:column;min-height:100vh}
-.topbar{height:56px;background:var(--pan);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 24px}
-.search{flex:1;max-width:360px;background:var(--grey);border-radius:8px;padding:8px 12px;color:var(--soft);font-size:14px}
-.me{display:flex;align-items:center;gap:10px;font-size:14px}
-.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--deep);flex:none}
-.demo-date{font-size:13px;color:var(--soft);white-space:nowrap}
-.page{padding:24px;max-width:1100px;width:100%}
-.chan{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;background:var(--tint);color:var(--deep)}
-.chan.out{background:#E3F4EF;color:#0B6B55}
-.app.outside{grid-template-columns:minmax(0,1fr)}
-.app.outside .side,.app.outside .search{display:none}
-.app.outside .topbar{background:#F4F1F8}
-@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;display:flex;gap:4px;overflow-x:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}.side .grp,.logo{display:none}.side a{flex:none}.topbar{padding:0 16px}.search{display:none}.page{padding:16px}}
+.top{height:52px;background:var(--sf);border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:12px;padding:0 24px;position:sticky;top:0;z-index:5}
+.crumbs{display:flex;align-items:center;gap:6px;color:var(--tx3);font-size:13px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumbs b{color:var(--tx);font-weight:500}
+.where{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--tx2);border:1px solid var(--ln);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.where::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--bl)}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;color:#fff;background:#4B5565;flex:none}
+.av.sm{width:22px;height:22px;font-size:10px}
+.page{padding:24px;width:100%;max-width:1440px;container-type:inline-size}
+.gslot{display:none}
+@media(min-width:1200px){.app.gdock{grid-template-columns:232px minmax(0,1fr) 320px}.app.gdock .gslot{display:block;position:sticky;top:0;height:100vh;background:#111827;overflow:auto}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;display:flex;gap:4px;overflow-x:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--ln)}.side .grp,.ws{display:none}.nav{flex:none;margin:0}.top{padding:0 16px;position:static}.who span{display:none}.page{padding:16px}}
 </style>
-<div class="app">
-  <nav class="side" id="side" aria-label="Main"></nav>
+<div class="app" id="app">
+  <nav class="side" id="side" aria-label="Main navigation"></nav>
   <div class="main">
-    <header class="topbar"><div class="search">Search POs, invoices, vendors</div><span class="chan" id="chan"></span><span class="demo-date" id="clock"></span><div class="me" id="me"></div></header>
+    <header class="top"><div class="crumbs" id="crumbs"></div><span class="where" id="where">In Stampli</span><div class="who" id="who"></div></header>
     <main class="page" id="page"></main>
   </div>
+  <aside class="gslot" id="gslot" aria-label="Demo guide"></aside>
 </div>
+<div id="ext"></div>
 
 <style>
-h1{font-size:26px;line-height:1.15;letter-spacing:-.01em;color:var(--ink);margin:0;font-weight:600}
-h2{font-size:17px;color:var(--ink);margin:0 0 12px;font-weight:600}
-.crumb{font-size:13px;color:var(--soft);margin-bottom:6px}
-.head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:18px}
-.head .l{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.box{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
-.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
-@media(max-width:1000px){.grid2{grid-template-columns:minmax(0,1fr)}}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:14px 20px}
-.fields span{display:block;font-size:12px;color:var(--soft)}
-.fields strong{font-weight:500;color:var(--txt)}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
-.tabs button{border:0;background:none;padding:10px 12px;color:var(--soft);border-bottom:2px solid transparent;flex:none}
-.tabs button[aria-selected=true]{color:var(--deep);border-color:var(--blue);font-weight:600}
-.btn{border:0;border-radius:8px;padding:9px 16px;min-height:40px;background:var(--blue);color:#fff;font-weight:600}
-.btn:hover{background:var(--deep)}
-.btn:disabled{background:#A9C9EA;cursor:default}
-.btn.sec{background:var(--pan);color:var(--ink);border:1px solid var(--line)}
-.btn.sec:hover{background:var(--grey)}
-.btn.sm{min-height:34px;padding:6px 12px;font-size:14px}
-.link{border:0;background:none;color:var(--deep);padding:0;font-weight:500}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+/* core components */
+h1{font-size:20px;line-height:1.25;font-weight:600;margin:0;letter-spacing:-.01em}
+h2{font-size:14px;font-weight:600;margin:0}
+.muted{color:var(--tx2)}.faint{color:var(--tx3)}.small{font-size:13px}.xs{font-size:12px}
+.ph{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
+.ph .t{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:6px;color:var(--tx2);font-size:13px}
+.meta b{color:var(--tx);font-weight:500}
+.panel{background:var(--sf);border:1px solid var(--ln);border-radius:8px}
+.panel+.panel{margin-top:16px}
+.phd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ln);min-height:48px}
+.pbd{padding:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:6px;padding:0 14px;height:34px;background:var(--bl);color:#fff;font-weight:500;font-size:13px;white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--bld)}
+.btn:disabled{background:#B7D9FB;cursor:not-allowed}
+.btn.sec{background:var(--sf);color:var(--tx);border-color:var(--ln2)}
+.btn.sec:hover{background:#F3F4F6}
+.btn.ghost{background:none;color:var(--tx2)}.btn.ghost:hover{background:#F3F4F6;color:var(--tx)}
+.btn.sm{height:28px;padding:0 10px;font-size:12px}
+.lnk{border:0;background:none;padding:0;color:var(--bld);font-weight:500;font-size:13px}
+.lnk:hover{text-decoration:underline}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;white-space:nowrap;background:#F1F2F4;color:var(--tx2)}
 .st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.s-ok{background:var(--okbg);color:var(--ok)}.s-warn{background:var(--warnbg);color:var(--warn)}.s-bad{background:var(--badbg);color:var(--bad)}.s-grey{background:var(--grey);color:#4A5874}.s-blue{background:var(--tint);color:var(--deep)}
-/* provenance badges: the one visual system for AI vs human */
-.pv{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
-.pv svg{width:12px;height:12px}
-.pv-sug{color:var(--deep);border:1px dashed #7FB8EC;background:#F6FAFF}
-.pv-auto{color:#fff;background:var(--deep)}
-.pv-hum{color:var(--ok);background:var(--okbg)}
+.st.ok{background:var(--okb);color:var(--ok)}.st.wa{background:var(--wab);color:var(--wa)}.st.er{background:var(--erb);color:var(--er)}.st.bl{background:var(--bll);color:var(--bld)}
+/* provenance: the one system for AI vs human */
+.pv{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;white-space:nowrap;line-height:18px}
+.pv .ic{width:12px;height:12px;vertical-align:0}
+.pv.sug{color:var(--bld);background:var(--sf);box-shadow:inset 0 0 0 1px var(--blm)}
+.pv.auto{color:#fff;background:var(--bl)}
+.pv.hum{color:var(--tx);background:#F1F2F4}
 table{width:100%;border-collapse:collapse}
-th{font-size:12px;color:var(--soft);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
-td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-tr.click{cursor:pointer}tr.click:hover td{background:#F9FBFF}
-tr.sel td{background:var(--tint)}
-.scroll{overflow-x:auto}
+th{font-size:12px;font-weight:500;color:var(--tx3);text-align:left;padding:8px 12px;border-bottom:1px solid var(--ln);white-space:nowrap;background:var(--sf2)}
+td{padding:10px 12px;border-bottom:1px solid var(--ln);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
 .r{text-align:right}
-@media(max-width:640px){.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;border:0;padding:3px 0;text-align:left}.stack td::before{content:attr(data-l);color:var(--soft);font-size:12px}}
-.muted{color:var(--soft)}
-.small{font-size:13px}
-details summary{cursor:pointer;color:var(--deep);font-weight:500;font-size:14px}
-.quote{border-left:3px solid var(--line);padding:4px 10px;margin:8px 0 0;color:var(--soft);font-size:14px}
-.term{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-top:1px solid var(--line)}
-.term:first-of-type{border-top:0}
-.term input{width:100%;border:1px solid var(--blue);border-radius:6px;padding:6px 8px;background:#fff}
-.skel{height:14px;border-radius:6px;background:linear-gradient(90deg,var(--grey),#F8FAFD,var(--grey));background-size:200% 100%;animation:sh 1.2s infinite;margin:10px 0}
+.tbl tr.click{cursor:pointer;transition:background .1s}
+.tbl tr.click:hover td{background:#F8FAFC}
+.tbl tr.sel td{background:var(--bll)}
+.tbl tr.sel td:first-child{box-shadow:inset 2px 0 0 var(--bl)}
+.scroll{overflow-x:auto}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);gap:16px;align-items:start}
+.split.wide{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.split.md{grid-template-columns:minmax(260px,330px) minmax(0,1fr)}
+@container (max-width:1000px){.split.wide{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:780px){.split{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:680px){.split.md{grid-template-columns:minmax(0,1fr)}}
+.dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 24px}
+.dl dt{font-size:12px;color:var(--tx3);margin-bottom:2px}.dl dd{margin:0;font-weight:500}
+details>summary{cursor:pointer;list-style:none;color:var(--bld);font-weight:500;font-size:13px;display:inline-flex;align-items:center;gap:4px}
+details>summary::-webkit-details-marker{display:none}
+details>summary .ic{transition:transform .15s;width:14px;height:14px}
+details[open]>summary .ic{transform:rotate(180deg)}
+.src{margin-top:8px;padding:8px 10px;border-left:2px solid var(--ln2);color:var(--tx2);font-size:13px;background:var(--sf2);border-radius:0}
+.hl{background:var(--bll);color:var(--bld);border-radius:3px;padding:0 3px;font-weight:500;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.skel{height:12px;border-radius:4px;background:linear-gradient(90deg,#EEF0F3,#F7F8FA,#EEF0F3);background-size:200% 100%;animation:sh 1.1s infinite;margin:10px 0}
 @keyframes sh{to{background-position:-200% 0}}
-.callout{background:var(--tint);border-radius:10px;padding:12px 14px;font-size:14px}
-.callout.ok{background:var(--okbg);color:var(--ok)}
-.callout.warn{background:var(--warnbg);color:var(--warn)}
-.ev{list-style:none;margin:0;padding:0}
-.ev li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:5px 0;font-size:14px}
-.ev .y{color:var(--ok);font-weight:700}.ev .n{color:var(--warn);font-weight:700}.ev .w{color:var(--soft)}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-@media(max-width:640px){.three{grid-template-columns:minmax(0,1fr)}}
-.doc{border:1px solid var(--line);border-radius:10px;padding:12px}
-.doc.ok{border-color:#A8DCC2;background:#F4FBF7}.doc.warn{border-color:#F2CB92;background:#FFFAF2}
-.doc span{font-size:12px;color:var(--soft);display:block}
-.doc b{display:block;font-size:18px;color:var(--ink);margin:2px 0}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin-bottom:16px}
-.kpi{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.kpi span{font-size:12px;color:var(--soft);display:block}
-.kpi b{font-size:24px;color:var(--ink);font-weight:600}
-.kpi em{font-style:normal;font-size:12px;color:var(--ok);display:block}
-.rule{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
-.rule:first-of-type{border-top:0}
-.spot{padding:12px 0;border-top:1px solid var(--line)}
-.spot:first-of-type{border-top:0;padding-top:0}
-.spoth{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
-.spotf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
-.grid2.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-@media(max-width:1000px){.grid2.even{grid-template-columns:minmax(0,1fr)}}
-.btn{white-space:nowrap}
-.btn.sm{min-height:32px;padding:5px 12px;font-size:13px}
-.hl{border-radius:4px;padding:1px 5px;font-weight:600;color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.hl-date{background:#E3EEFC;color:#0B4F94}.hl-money{background:#E3F4EA;color:#0F6B45}.hl-qty{background:#EFE8FB;color:#5A3A9E}.hl-doc{background:#FFF1D6;color:#8A4B05}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px;margin-top:8px}
-.fact{border-radius:8px;padding:8px 10px;border-left:0}
-.fact span{display:block;font-size:12px;opacity:.85}
-.fact b{font-weight:600;white-space:nowrap}
-.f-date{background:#E3EEFC;color:#0B4F94}.f-money{background:#E3F4EA;color:#0F6B45}.f-qty{background:#EFE8FB;color:#5A3A9E}.f-doc{background:#FFF1D6;color:#8A4B05}
-.legend2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:12px}
-.lock{font-size:12px;color:var(--soft);white-space:nowrap}
-input[type=range]{width:100%;accent-color:var(--blue)}
-input[type=number],textarea.in{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;width:8em}
-textarea.in{width:100%;min-height:70px}
+.empty{padding:24px 16px;color:var(--tx3);text-align:center;font-size:13px}
+input.in,textarea.in{border:1px solid var(--ln2);border-radius:6px;padding:6px 10px;background:#fff;height:32px;transition:border-color .12s,box-shadow .12s}
+textarea.in{height:auto;min-height:64px;width:100%;resize:vertical}
+input.in:focus,textarea.in:focus{outline:0;border-color:var(--bl);box-shadow:0 0 0 3px var(--bll)}
+.fade{animation:fd .18s ease-out}
+@keyframes fd{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
 </style>
 
 <style>
-/* chat window (generic, unbranded) */
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
-.seg button{border:0;background:none;padding:7px 14px;font-size:14px;min-height:36px}
-.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
-.banner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:center;background:#E3F4EF;color:#0B5747;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
-.banner a{color:#0B5747;font-weight:600}
-.mailwin{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;max-width:720px}
-.mailwin .ch{background:#F1F3F7;padding:10px 16px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#3D4A63}
-.mail{padding:16px;border-top:1px solid var(--line)}
-.mail:first-of-type{border-top:0}
-.mh{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start}
-.subj{font-weight:600;color:var(--txt);margin-top:2px}
-.chatwin{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;max-width:720px}
-.chatwin .ch{background:#3B2F4A;color:#fff;padding:10px 16px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.chatwin .ch span{opacity:.8}
-.thread{padding:8px 16px 16px}
-.day{text-align:center;font-size:12px;color:var(--soft);margin:14px 0 4px}
-.msg{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:8px 0}
-.bot{width:36px;height:36px;border-radius:8px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
-.who{font-weight:700;font-size:14px}.who small{font-weight:400;color:var(--soft);margin-left:6px}
-.att{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:8px;padding:12px 14px;margin-top:6px}
-.att.done{border-left-color:var(--ok)}
-.att .q{font-weight:600;font-size:16px;color:var(--txt);margin-bottom:6px}
-.reply{margin-top:8px;font-size:14px;color:var(--ok);font-weight:500}
-.reply.w{color:var(--warn)}
+/* PO workspace */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--ln);margin-bottom:16px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:8px 12px;color:var(--tx2);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;flex:none}
+.tabs button:hover{color:var(--tx)}
+.tabs button[aria-selected=true]{color:var(--tx);border-color:var(--bl)}
+.term{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 10px;padding:12px 16px;border-bottom:1px solid var(--ln)}
+.term:last-of-type{border-bottom:0}
+.tn{width:22px;height:22px;border-radius:50%;border:1px solid var(--ln2);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--tx2)}
+.term .lb{font-weight:500}
+.term .ev{display:flex;align-items:flex-start;gap:6px;color:var(--tx2);font-size:13px;margin-top:2px}
+.term .acts{display:flex;gap:2px;opacity:.85}
+.term .ev .ic{margin-top:2px}
+.term input.in{width:100%}
+.ext td{padding:8px 12px}
+.ext td:first-child{color:var(--tx3);width:34%}
+.file{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.file .fi{width:32px;height:32px;border-radius:6px;background:#F1F2F4;display:grid;place-items:center;color:var(--tx2)}
+.foot{padding:12px 16px;border-top:1px solid var(--ln);background:var(--sf2);border-radius:0 0 8px 8px;font-size:13px;color:var(--tx2)}
+/* periods */
+.per td:first-child{font-weight:500}
+/* three-way match */
+.verdict{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:8px;font-size:13px}
+.verdict .ic{margin-top:1px}
+.verdict.ok{background:var(--okb);color:var(--ok)}.verdict.wa{background:var(--wab);color:var(--wa)}.verdict.er{background:var(--erb);color:var(--er)}.verdict.bl{background:var(--bll);color:var(--bld)}
+.verdict b{display:block;font-weight:600}
+.m3{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr) 28px minmax(0,1fr);align-items:stretch;margin:16px 0}
+.doc{border:1px solid var(--ln);border-radius:8px;padding:10px 12px;background:var(--sf)}
+.doc .k{font-size:12px;color:var(--tx3);display:flex;align-items:center;gap:6px}
+.doc .v{font-size:16px;font-weight:600;margin-top:2px}
+.doc .s{font-size:12px;color:var(--tx2);margin-top:2px}
+.doc.miss{border-style:dashed;background:var(--sf2)}
+.link{display:grid;place-items:center;position:relative}
+.link::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--ln2)}
+.link span{position:relative;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--sf);border:1px solid var(--ln2)}
+.link.ok span{color:var(--ok);border-color:#A6D8BE}.link.wa span{color:var(--wa);border-color:#F0CC95}
+.link .ic{width:12px;height:12px}
+@media(max-width:560px){.m3{grid-template-columns:minmax(0,1fr)}.link{height:20px}.link::before{left:50%;right:auto;top:0;bottom:0;border-top:0;border-left:1px solid var(--ln2)}}
+.cmp td,.cmp th{padding:8px 10px}
+.cmp td:last-child{width:28px;text-align:center}
+.mt{display:inline-flex;gap:3px}
+.mt i{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:600;background:#F1F2F4;color:var(--tx3)}
+.mt i.ok{background:var(--okb);color:var(--ok)}.mt i.wa{background:var(--wab);color:var(--wa)}
 </style>
 
 <style>
-/* demo guide */
-.guide{position:fixed;right:16px;bottom:16px;width:320px;max-height:calc(100vh - 32px);overflow:auto;background:var(--pan);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(30,60,116,.16);z-index:20}
-.guide .gh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--pan)}
-.guide .gh b{color:var(--ink)}
-.guide .gb{padding:14px}
-.gsteps{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:2px}
-.gsteps button{width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:7px 8px;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
-.gsteps button:hover{background:var(--grey)}
-.gsteps button[aria-current=step]{background:var(--tint);font-weight:600;color:var(--deep)}
-.gsteps i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--grey)}
-.gsteps button[aria-current=step] i{background:var(--blue);color:#fff}
-.gsteps em{font-style:normal;font-size:12px;color:var(--soft);font-weight:400}
-.gnow{background:#F7FAFE;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px}
-.gnow p{margin:0 0 8px}
-.gnow .k{font-size:12px;color:var(--soft);display:block;margin-top:8px}
-.legend{display:grid;gap:6px;margin-top:12px;font-size:13px}
-.gpill{position:fixed;right:16px;bottom:16px;z-index:20;border:0;border-radius:999px;background:var(--ink);color:#fff;padding:12px 18px;font-weight:600;box-shadow:0 8px 24px rgba(30,60,116,.25)}
-.app.withguide .page{padding-right:360px}
-@media(max-width:1500px){.app.withguide .grid2{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:1180px){.app.withguide .page{padding-right:24px}}
-@media(max-width:640px){.guide{left:8px;right:8px;width:auto;bottom:8px;max-height:50vh}}
-.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-8px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:30;font-size:14px;max-width:90vw}
-.toast.on{opacity:1;transform:translate(-50%,0)}
+/* exceptions workspace */
+.filt{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--ln)}
+.filt button{border:0;background:none;padding:5px 10px;border-radius:6px;color:var(--tx2);font-weight:500;font-size:13px}
+.filt button[aria-pressed=true]{background:#F1F2F4;color:var(--tx)}
+.xi{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:4px 10px;padding:12px 14px;border-bottom:1px solid var(--ln);cursor:pointer;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;transition:background .1s}
+.xi:hover{background:#F8FAFC}
+.xi[aria-selected=true]{background:var(--bll);box-shadow:inset 2px 0 0 var(--bl)}
+.xi .dot{width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--wa)}
+.xi .dot.er{background:var(--er)}.xi .dot.bl{background:var(--bl)}.xi .dot.done{background:#C9CED6}
+.xi.res .v{color:var(--tx2)}
+.xi .v{font-weight:600}
+.xi .d{grid-column:2/4;color:var(--tx2);font-size:13px}
+.sec{padding:16px;border-bottom:1px solid var(--ln)}
+.sec:last-child{border-bottom:0}
+.sec h3{font-size:12px;font-weight:500;color:var(--tx3);margin:0 0 8px}
+.evl{list-style:none;margin:0;padding:0}
+.evl li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:5px 0;font-size:13px}
+.evl .y{color:var(--ok)}.evl .n{color:var(--wa)}.evl .w{color:var(--tx3)}
+.rec{border:1px solid var(--blm);background:#F6FAFF;border-radius:8px;padding:12px 14px}
+.rec p{margin:6px 0 0}
+.decide{position:sticky;bottom:0;background:var(--sf);border-top:1px solid var(--ln);padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-radius:0 0 8px 8px}
+.outcome{display:flex;gap:10px;align-items:flex-start}
+/* rules */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ln)}
+.kpi{padding:14px 16px;border-right:1px solid var(--ln)}
+.kpi:last-child{border-right:0}
+.kpi span{font-size:12px;color:var(--tx3);display:block}
+.kpi b{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.kpi em{font-style:normal;font-size:12px;color:var(--tx2);display:block}
+@container (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(2){border-right:0}.kpi:nth-child(-n+2){border-bottom:1px solid var(--ln)}}
+.tag{font-size:11px;font-weight:500;color:var(--tx2);border:1px solid var(--ln2);border-radius:4px;padding:1px 6px;white-space:nowrap}
+.rule{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;padding:14px 16px;border-bottom:1px solid var(--ln);align-items:start}
+.rule:last-child{border-bottom:0}
+.rule .ri{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;background:#F1F2F4;color:var(--tx2)}
+.rule .rt{font-weight:600}
+.rule .rd{color:var(--tx2);font-size:13px}
+.locked{font-size:12px;color:var(--tx3);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.ctrl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--ln)}
+.ctrl .val{display:flex;align-items:center;gap:6px}
+.ctrl input.in{width:110px;text-align:right}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--bl);height:20px}
+.impact{padding:12px 16px;background:var(--sf2);font-size:13px;color:var(--tx2);border-radius:0 0 8px 8px}
+.impact b{color:var(--tx)}
+.prog{height:4px;background:#EEF0F3;border-radius:2px;overflow:hidden;width:80px}
+.prog i{display:block;height:100%;background:var(--bl);transition:width .2s}
+</style>
+
+<style>
+/* external: chat client and email client (generic, unbranded) */
+.extwrap{position:fixed;inset:0;display:flex;flex-direction:column;background:#fff;z-index:10}
+.demobar{height:40px;background:#111827;color:#E5E7EB;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:13px;flex:none}
+.demobar b{color:#fff;font-weight:500}
+.demobar .sp{flex:1}
+.demobar a,.demobar button{color:#fff;background:#1F2937;border:1px solid #374151;border-radius:6px;padding:4px 10px;text-decoration:none;font-size:12px}
+.demobar button[aria-pressed=true]{background:#fff;color:#111827}
+.chatapp{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr);min-height:0}
+.cside{background:#3F0E40;color:#D8C9D9;padding:12px 8px;overflow:auto;font-size:14px}
+.cside .wsn{color:#fff;font-weight:600;padding:4px 10px 12px;font-size:15px}
+.cside .h{padding:10px 10px 4px;font-size:13px}
+.cside .it{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:6px}
+.cside .it.on{background:#1164A3;color:#fff}
+.cside .capp{font-size:10px;border:1px solid currentColor;border-radius:3px;padding:0 3px;opacity:.8}
+.cmain{display:flex;flex-direction:column;min-height:0}
+.chd{height:49px;border-bottom:1px solid #E5E5E5;display:flex;align-items:center;gap:8px;padding:0 20px;font-weight:600;flex:none}
+.cbody{flex:1;overflow:auto;padding:8px 20px 24px}
+.cday{display:flex;align-items:center;gap:10px;margin:16px 0 6px;font-size:12px;font-weight:600;color:#1D1C1D}
+.cday::before,.cday::after{content:"";flex:1;border-top:1px solid #E5E5E5}
+.cm{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px;padding:6px 0}
+.bot{width:36px;height:36px;border-radius:6px;background:var(--bl);color:#fff;display:grid;place-items:center}
+.bot .ic{width:20px;height:20px}
+.cm .nm{font-weight:700;font-size:15px;color:#1D1C1D}
+.cm .nm span{font-weight:400;font-size:12px;color:#616061;margin-left:6px}
+.cm .nm em{font-style:normal;font-size:10px;font-weight:600;color:#616061;background:#EEE;border-radius:3px;padding:1px 4px;margin-left:4px}
+.blk{font-size:15px;color:#1D1C1D;line-height:1.46;max-width:620px}
+.blk p{margin:2px 0}
+.blk .ctx{font-size:13px;color:#616061;margin:4px 0}
+.blk .acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.sbtn{border:1px solid #BBBABB;background:#fff;border-radius:6px;padding:0 12px;height:32px;font-weight:600;font-size:14px;color:#1D1C1D}
+.sbtn:hover{background:#F8F8F8}
+.sbtn.p{background:#007A5A;border-color:#007A5A;color:#fff}
+.sbtn.p:hover{background:#148567}
+.blk details{margin:4px 0}
+.blk details>summary{color:#1264A3;font-weight:400;font-size:14px}
+.blk .evl li{font-size:14px}
+.done{display:flex;gap:6px;align-items:flex-start;font-size:14px;color:#1D1C1D;margin-top:6px;padding:6px 10px;border-left:3px solid #2BAC76;background:#F8F8F8}
+.done.w{border-left-color:#E8912D}
+.done .ic{color:#2BAC76;margin-top:3px}.done.w .ic{color:#E8912D}
+.cform{display:grid;gap:8px;margin-top:8px;max-width:460px}
+.ccomp{margin:0 20px 16px;border:1px solid #BBBABB;border-radius:8px;padding:10px 12px;color:#868686;font-size:14px;flex:none}
+/* email */
+.mailapp{flex:1;display:grid;grid-template-columns:320px minmax(0,1fr);min-height:0;background:#fff}
+.mlist{border-right:1px solid var(--ln);overflow:auto}
+.mlist .mh{padding:14px 16px;font-weight:600;border-bottom:1px solid var(--ln)}
+.mi{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);background:none;padding:12px 16px}
+.mi:hover{background:#F8FAFC}
+.mi[aria-selected=true]{background:var(--bll)}
+.mi .f{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.mi .f b{font-weight:600}
+.mi .sj{font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi.unread .sj{font-weight:600}
+.mread{overflow:auto;padding:24px;background:#F3F4F6}
+.mhead{max-width:640px;margin:0 auto 12px}
+.mhead h2{font-size:18px;margin-bottom:6px}
+.mbody{max-width:640px;margin:0 auto;background:#fff;border:1px solid var(--ln);border-radius:8px;padding:24px}
+.mbody .brand{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--navy);margin-bottom:16px}
+.mbody .blk{font-size:15px}
+.ebtn{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:6px;border:1px solid var(--ln2);background:#fff;font-weight:600;font-size:14px}
+.ebtn.p{background:var(--bl);border-color:var(--bl);color:#fff}
+.mfoot{max-width:640px;margin:12px auto 0;font-size:12px;color:var(--tx3);text-align:center}
+@media(max-width:760px){.chatapp{grid-template-columns:minmax(0,1fr)}.cside{display:none}.mailapp{grid-template-columns:minmax(0,1fr)}.mailapp.reading .mlist{display:none}.mailapp:not(.reading) .mread{display:none}.mread{padding:12px}.mbody{padding:16px}.demobar .lbl{display:none}}
+.mback{display:none}
+@media(max-width:760px){.mback{display:inline-flex;margin-bottom:10px}}
+</style>
+
+<style>
+/* demo guide: deliberately separate from the product (dark, compact) */
+.dg{position:fixed;right:16px;bottom:16px;width:360px;background:#111827;color:#E5E7EB;border-radius:10px;box-shadow:0 12px 32px rgba(17,24,39,.28);z-index:30;font-size:13px;overflow:hidden}
+.dg .dh{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #1F2937}
+.dg .dh b{color:#fff;font-weight:600}
+.dg .dh .sp{flex:1}
+.dg .x{border:0;background:none;color:#9CA3AF;padding:4px;border-radius:4px}
+.dg .x:hover{color:#fff;background:#1F2937}
+.dots{display:flex;gap:4px}
+.dots button{width:18px;height:4px;border-radius:2px;border:0;background:#374151;padding:0}
+.dots button.on{background:#fff}.dots button.past{background:#6B7280}
+.dg .db{padding:12px 14px}
+.dg .st2{font-size:15px;color:#fff;font-weight:600;margin:0 0 2px}
+.dg .wh{font-size:12px;color:#9CA3AF;margin-bottom:8px}
+.dg p{margin:0 0 10px;line-height:1.5;color:#D1D5DB}
+.dg .ai{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 0 2px;border-top:1px solid #1F2937;font-size:12px}
+.dg .ai span{color:#9CA3AF}
+.dg .df{display:flex;gap:8px;padding:10px 14px;border-top:1px solid #1F2937;align-items:center}
+.dg .df .sp{flex:1}
+.dg .b1{background:#fff;color:#111827;border:0;border-radius:6px;height:30px;padding:0 12px;font-weight:600;font-size:12px}
+.dg .b2{background:none;color:#E5E7EB;border:1px solid #374151;border-radius:6px;height:30px;padding:0 12px;font-size:12px}
+.dg .all{border:0;background:none;color:#9CA3AF;font-size:12px;padding:0}
+.dg .all:hover{color:#fff}
+.dg ol{list-style:none;margin:0;padding:6px;border-top:1px solid #1F2937;max-height:240px;overflow:auto}
+.dg ol button{width:100%;text-align:left;border:0;background:none;color:#D1D5DB;padding:6px 8px;border-radius:6px;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;font-size:12px}
+.dg ol button:hover{background:#1F2937}
+.dg ol button.on{background:#1F2937;color:#fff}
+.dg ol em{font-style:normal;color:#6B7280}
+.dg .lg{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px}
+.gslot .dg{position:static;width:auto;border-radius:0;box-shadow:none;min-height:100%;display:flex;flex-direction:column}
+.gslot .dg ol{max-height:none;border-top:1px solid #1F2937}
+.gslot .dg .df{margin-top:auto;position:sticky;bottom:0;background:#111827}
+.dpill{position:fixed;right:16px;bottom:16px;z-index:30;border:0;border-radius:999px;background:#111827;color:#fff;height:38px;padding:0 16px;font-weight:500;font-size:13px;box-shadow:0 8px 24px rgba(17,24,39,.25);display:flex;align-items:center;gap:8px}
+@media(max-width:640px){.dg{left:8px;right:8px;width:auto;bottom:8px}}
+.toast{position:fixed;left:50%;top:60px;transform:translate(-50%,-8px);background:#111827;color:#fff;padding:8px 8px 8px 14px;border-radius:8px;opacity:0;transition:.18s;pointer-events:none;z-index:40;font-size:13px;display:flex;align-items:center;gap:12px;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:none;border:0;color:#93C5FD;font-weight:600;font-size:13px;padding:4px 6px}
+.toast .ic{color:#34D399}
 </style>
 <div id="guide"></div>
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 {
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => '$' + Number(n).toLocaleString('en-US');
-const toast = t => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2600); };
-const ICON = { spark: '<svg viewBox="0 0 12 12"><path d="M6 0l1.4 4.6L12 6 7.4 7.4 6 12 4.6 7.4 0 6l4.6-1.4z" fill="currentColor"/></svg>', check: '<svg viewBox="0 0 12 12"><path d="M1.5 6.5l3 3 6-7" stroke="currentColor" stroke-width="2" fill="none"/></svg>' };
-const PV = { sug: t => `<span class="pv pv-sug">${ICON.spark}${t || 'Suggested by Billy'}</span>`, auto: t => `<span class="pv pv-auto">${ICON.spark}${t || 'Auto-received by Billy'}</span>`, hum: t => `<span class="pv pv-hum">${ICON.check}${t}</span>` };
 
-const PEOPLE = { dana: ['DP', 'Dana Price', 'Head of RevOps · requester'], marcus: ['ML', 'Marcus Lee', 'AP specialist'], priya: ['PS', 'Priya Shah', 'Controller'] };
-const SOW = ['{{doc|Monthly}} RevOps analytics retainer, {{date|Nov 2026 to Apr 2027}}.', 'Fee: {{money|$12,000 per month}}, billed monthly in arrears.', 'Includes {{qty|up to 40 consultant hours}} per month. Hours above 40 require {{doc|written approval}} from the client.', 'Deliverable: {{doc|monthly pipeline and forecast report}}, sent {{date|by the 28th}} of each month.', '{{doc|Timesheets}} shared monthly in the client\'s shared folder.'];
-const FACTS = [['date', 'Term', 'Nov 2026 – Apr 2027'], ['money', 'Fee', '$12,000 / month'], ['qty', 'Hours cap', '40 / month'], ['doc', 'Deliverable', 'Monthly report'], ['date', 'Due', 'By the 28th'], ['doc', 'Proof of hours', 'Shared timesheet']];
-const fmt = t => esc(t).replace(/\{\{(\w+)\|([^}]+)\}\}/g, (m, k, v) => `<mark class="hl hl-${k}">${v}</mark>`);
-const plain = t => t.replace(/\{\{\w+\|([^}]+)\}\}/g, '$1');
+const P = { po: 'M3 4h2l2 11h11l2-8H6M9 20h.01M17 20h.01', inv: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', alert: 'M12 3l9 16H3zM12 10v4M12 17h.01', shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', msg: 'M4 5h16v11H8l-4 4z', mail: 'M3 6h18v12H3zM3 7l9 6 9-6', check: 'M5 12l5 5 9-10', x: 'M6 6l12 12M18 6L6 18', lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l3 2', undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3', clip: 'M15 7l-6.5 6.5a2 2 0 0 0 2.8 2.8L18 9.6a4 4 0 0 0-5.7-5.7L5.6 10.6a6 6 0 0 0 8.5 8.5L20 13', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', arrow: 'M5 12h14M13 6l6 6-6 6', down: 'M6 9l6 6 6-6', ext: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6', file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5', swap: 'M7 7h11l-3-3M17 17H6l3 3', sliders: 'M4 6h10M18 6h2M4 18h4M12 18h8M14 4v4M8 16v4', hash: 'M5 9h14M5 15h14M10 3L8 21M16 3l-2 18', inbox: 'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', cal: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4' };
+const ic = (n, c = '') => n === 'spark' ? `<svg class="ic f ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>` : `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const PV = { sug: t => `<span class="pv sug">${ic('spark')}${t || 'Suggested by Billy'}</span>`, auto: t => `<span class="pv auto">${ic('spark')}${t || 'Auto-received by Billy'}</span>`, hum: t => `<span class="pv hum">${ic('check')}${t}</span>` };
+
+let undoFn = null;
+const toast = (t, undo) => { const el = $('#toast'); undoFn = undo || null; el.innerHTML = `${ic('check')}<span>${esc(t)}</span>${undo ? '<button id="tundo">Undo</button>' : ''}`; el.classList.add('on'); const b = $('#tundo'); if (b) b.onclick = () => { const f = undoFn; undoFn = null; el.classList.remove('on'); if (f) f(); }; clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), undo ? 5000 : 2600); };
+
+const PEOPLE = { dana: ['DP', 'Dana Price', 'Head of RevOps', '#7C3AED'], marcus: ['ML', 'Marcus Lee', 'AP specialist', '#0F766E'], priya: ['PS', 'Priya Shah', 'Controller', '#B45309'] };
+const avatar = (k, c = '') => `<span class="av ${c}" style="background:${PEOPLE[k][3]}">${PEOPLE[k][0]}</span>`;
+
+const SOW = ['Monthly RevOps analytics retainer, {{Nov 2026 to Apr 2027}}.', 'Fee: {{$12,000 per month}}, billed monthly in arrears.', 'Includes {{up to 40 consultant hours}} per month. Hours above 40 require {{written approval}} from the client.', 'Deliverable: {{monthly pipeline and forecast report}}, sent {{by the 28th}} of each month.', '{{Timesheets}} shared monthly in the client\'s shared folder.'];
+const FACTS = [['Term', 'Nov 2026 – Apr 2027', 0], ['Fee', '$12,000 per month', 1], ['Hours cap', '40 per month, more needs written approval', 2], ['Deliverable', 'Monthly pipeline and forecast report', 3], ['Due', 'By the 28th of each month', 3], ['Proof of hours', 'Shared timesheet', 4]];
+const fmt = t => esc(t).replace(/\{\{([^}]+)\}\}/g, '<mark class="hl">$1</mark>');
 const TERMS0 = [
-  { id: 't1', label: 'Monthly pipeline and forecast report delivered', ev: 'Report email from Northwind, by the 28th', src: SOW[3] },
-  { id: 't2', label: 'Hours worked up to 40, or overage approved in writing', ev: 'Shared monthly timesheet', src: SOW[2] },
-  { id: 't3', label: 'Amount matches the PO: $12,000 per month', ev: 'PO line (checked when the invoice arrives, never used as proof of work)', src: SOW[1] }];
+  { id: 't1', label: 'Monthly pipeline and forecast report delivered', ev: 'Report email from Northwind, by the 28th', evi: 'mail', src: SOW[3] },
+  { id: 't2', label: 'Hours worked up to 40, or overage approved in writing', ev: 'Shared monthly timesheet', evi: 'file', src: SOW[2] },
+  { id: 't3', label: 'Amount matches the PO: $12,000 per month', ev: 'PO line, checked when the invoice arrives. Never used as proof of work.', evi: 'po', src: SOW[1] }];
 
 const CLOCK = { c1: 'Oct 28, 2026', c2: 'Dec 1, 2026', c3: 'Dec 5, 2026', c4: 'Mar 2, 2027' };
-const S = { clock: 'c1', step: 0, guide: window.innerWidth > 1180, po: 'draft', terms: null, drafting: false, editing: null, poTab: 'overview', nov: null, feb: null, janUndo: false, inv: 'NW-1187', exc: {}, excSel: 'x1', cap: 15000, smp: 10, samples: {}, medium: 'chat', harbor: null };
-const after = c => ['c1', 'c2', 'c3', 'c4'].indexOf(S.clock) >= ['c1', 'c2', 'c3', 'c4'].indexOf(c);
+const ORDER = ['c1', 'c2', 'c3', 'c4'];
+const S = { clock: 'c1', step: 0, guide: window.innerWidth >= 1200, gAll: false, po: 'draft', terms: null, editing: null, poTab: 'overview', nov: null, feb: null, janUndo: false, inv: 'NW-1187', exc: {}, excSel: null, excF: 'open', cap: 15000, smp: 10, samples: {}, medium: 'chat', harbor: null, mail: null };
+const after = c => ORDER.indexOf(S.clock) >= ORDER.indexOf(c);
 
-/* guide steps: each sets route, clock and persona */
 const STEPS = [
-  { t: 'The problem', ch: '', who: null, r: 'po', c: 'c1', p: 'Invoices for POs get held because nobody records the receipt. Requesters already have what they ordered, get asked weeks later, and for services nobody agreed what "received" means. This prototype follows one services PO from creation to payment.', ai: null },
-  { t: 'Set receipt terms on the PO', ch: 's', who: 'dana', r: 'po', c: 'c1', p: 'Dana raises a $12,000/month consulting PO in Stampli, as she does today. Billy reads the SOW and suggests what "received" will mean each month. Review the terms, edit one if you like, then submit.', ai: ['Reads the SOW, drafts terms, cites the line each one came from', 'Dana accepts or edits the terms before the PO is submitted'] },
-  { t: 'Confirm in one tap', ch: 'c', who: 'dana', r: 'chat', c: 'c2', p: 'Dec 1, end of the service period. Billy has matched the report email and timesheet to the terms, and asks Dana one question in Slack, Teams or email. She never logs in to Stampli to receive. Try Yes, Partly or No, and switch to the email view. At the top: a PO procurement created for Dana, so Billy confirms its terms in chat too.', ai: ['Collects evidence, picks who to ask and when', 'Dana confirms. Her answer becomes the receipt'] },
-  { t: 'Invoice matches on arrival', ch: 's', who: 'marcus', r: 'invoices', c: 'c3', p: 'Dec 5, the invoice arrives. The receipt has been on file for four days, so the 3-way match passes without AP chasing anyone.', ai: ['Runs the 3-way match, attaches the receipt evidence', 'Payment approval rules stay as they are today'] },
-  { t: 'Work only the exceptions', ch: 's', who: 'marcus', r: 'exceptions', c: 'c3', p: 'AP sees only the receipts that need a judgment: a partial delivery, a requester who left, a sample check. Each comes with the evidence and Billy\'s suggestion.', ai: ['Re-routes unanswered asks, flags mismatches, suggests a resolution', 'Marcus accepts, changes or reassigns'] },
-  { t: 'Auto-receipt, with Undo', ch: 'c', who: 'dana', r: 'chat', c: 'c4', p: 'Three months in. January had independent evidence, two confirmed months and an amount under the cap, so Billy received it and told Dana. February went over the hours cap, so Billy asks.', ai: ['Auto-receives only low-risk lines and says so', 'Dana can undo; anything unusual still comes to her'] },
-  { t: 'Controller sets the rule', ch: 's', who: 'priya', r: 'settings', c: 'c4', p: 'The controller owns the auto-receipt rule: the cap and how many auto-receipts a person spot-checks. The invoice never counts as evidence.', ai: ['Applies the rule and pulls a random sample', 'Priya sets the limits and reviews the sample'] }];
+  { t: 'The problem', where: '', who: null, r: 'po', c: 'c1', p: 'Invoices on POs get held because nobody records the receipt. The requester already has what they ordered, gets chased weeks later, and for services nobody agreed what "received" means. Follow one $12,000/month consulting PO from creation to payment.' },
+  { t: 'Receipt terms on the PO', where: 'In Stampli', who: 'dana', r: 'po', c: 'c1', p: 'Dana raises the PO in Stampli, as she does today. Billy reads the SOW and drafts what "received" means each month. Open a source, edit a term if you like, then submit.', ai: ['Reads the SOW, drafts terms, cites each source line', 'Dana accepts or edits the terms when she submits'] },
+  { t: 'Confirm in one tap', where: 'Outside Stampli · no login', who: 'dana', r: 'chat', c: 'c2', p: 'Dec 1, end of the service period. Dana never opens Stampli to receive: Billy asks her in Slack or Teams, or by email. Answer Received, Partly or Not received, and try the email view. The first message shows a PO procurement created for her, so its terms are confirmed here too.', ai: ['Matches evidence to the terms, picks who to ask and when', 'Dana answers. Her answer becomes the receipt'] },
+  { t: 'Invoice matches on arrival', where: 'In Stampli', who: 'marcus', r: 'invoices', c: 'c3', p: 'Dec 5, the invoice arrives. If Dana confirmed, the receipt has been on file for four days and the 3-way match passes with no chasing. If she answered Partly or No, the invoice tells Marcus exactly why.', ai: ['Runs the 3-way match with the receipt evidence attached', 'Payment approvals stay as they are today'] },
+  { t: 'Work only the exceptions', where: 'In Stampli', who: 'marcus', r: 'exceptions', c: 'c3', p: 'AP sees only receipts that need a judgment: a partial delivery, a requester who left, a spot check. Each shows what happened, the evidence, and what Billy recommends.', ai: ['Re-routes unanswered asks, flags mismatches, recommends', 'Marcus accepts, reassigns, or undoes'] },
+  { t: 'Auto-receipt, with Undo', where: 'Outside Stampli · no login', who: 'dana', r: 'chat', c: 'c4', p: 'Three months in. January had independent evidence, two confirmed months and an amount under the limit, so Billy received it and told Dana, with Undo. February went over the hours cap, so it comes back to her.', ai: ['Auto-receives only low-risk lines and says why', 'Dana can undo; anything unusual still comes to her'] },
+  { t: 'Controller governs the policy', where: 'In Stampli', who: 'priya', r: 'settings', c: 'c4', p: 'Priya owns automation. Two safeguards can never be turned off; she sets the limit and how many auto-receipts get spot-checked, and reviews this month\'s sample.', ai: ['Applies the policy and pulls a random sample', 'Priya sets limits and reviews the sample'] }];
 
 const ROUTES = { po: 'dana', chat: 'dana', invoices: 'marcus', exceptions: 'marcus', settings: 'priya' };
-
-function shell() {
-  const r = route();
-  const openExc = excRows().filter(x => !S.exc[x.id]).length;
-  const items = [['grp', 'Procurement'], ['po', 'Purchase orders'], ['grp', 'Accounts payable'], ['invoices', 'Invoices'], ['exceptions', 'Receiving exceptions', after('c3') && openExc ? openExc : 0], ['grp', 'Admin'], ['settings', 'Auto-receipt rules'], ['grp', 'Outside Stampli'], ['chat', 'Dana\'s chat or email']];
-  $('#side').innerHTML = '<div class="logo"><i></i>Larkspur Health</div>' + items.map(([k, t, n]) => k === 'grp' ? `<div class="grp">${t}</div>` : `<a href="#${k}" ${k === r ? 'aria-current="page"' : ''}>${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('');
-  const p = PEOPLE[ROUTES[r]];
-  $('#me').innerHTML = `<span class="av">${p[0]}</span><span><b>${p[1]}</b><br><span class="muted small">${p[2]}</span></span>`;
-  $('#clock').textContent = 'Demo date: ' + CLOCK[S.clock];
-  $('.app').classList.toggle('withguide', S.guide);
-  const out = r === 'chat'; $('.app').classList.toggle('outside', out);
-  const c = $('#chan'); c.className = 'chan' + (out ? ' out' : ''); c.textContent = out ? 'Outside Stampli · no login' : 'In Stampli';
-}
 const route = () => { const h = location.hash.slice(1); return ROUTES[h] ? h : 'po'; };
 
-function render() { shell(); (VIEWS[route()])(); guide(); }
+function shell() {
+  const r = route(); const ext = r === 'chat';
+  $('#app').style.display = ext ? 'none' : '';
+  if (ext) return;
+  const openExc = after('c3') ? excRows().filter(x => !S.exc[x.id]).length : 0;
+  const nav = (k, t, i, n) => `<a class="nav" href="#${k}" ${k === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${t}</span>${n ? `<span class="ct">${n}</span>` : ''}</a>`;
+  $('#side').innerHTML = `<div class="ws"><i>LH</i><div><b>Larkspur Health</b><span>Stampli</span></div></div>
+    <div class="grp">Procurement</div>${nav('po', 'Purchase orders', 'po')}
+    <div class="grp">Accounts payable</div>${nav('invoices', 'Invoices', 'inv')}${nav('exceptions', 'Receiving exceptions', 'alert', openExc)}
+    <div class="grp">Settings</div>${nav('settings', 'Auto-receipt policy', 'shield')}
+    <div class="grp">Demo</div><a class="nav ext" href="#chat">${ic('msg')}<span>Dana's Slack or email</span></a>`;
+  const crumbs = { po: ['Purchase orders', 'PO-20418'], invoices: ['Accounts payable', 'Invoices'], exceptions: ['Accounts payable', 'Receiving exceptions'], settings: ['Settings', 'Auto-receipt policy'] }[r];
+  $('#crumbs').innerHTML = `<span>${crumbs[0]}</span><span>/</span><b>${crumbs[1]}</b>`;
+  const p = ROUTES[r];
+  $('#who').innerHTML = `<span class="faint xs num">${CLOCK[S.clock]}</span>${avatar(p)}<span><b style="font-weight:500">${PEOPLE[p][1]}</b> <span class="faint">· ${PEOPLE[p][2]}</span></span>`;
+}
 
-/* ---------- views ---------- */
+function render() { shell(); const r = route(); if (r === 'chat') { $('#page').innerHTML = ''; EXT(); } else { $('#ext').innerHTML = ''; VIEWS[r](); } guide(); }
+
+/* ================= PO ================= */
 const VIEWS = {
   po() {
-    const status = S.po === 'draft' ? '<span class="st s-grey">Draft</span>' : '<span class="st s-ok">Approved</span>';
-    $('#page').innerHTML = `<div class="crumb">Purchase orders / PO-20418</div>
-      <div class="head"><div class="l"><h1>Northwind Analytics</h1>${status}</div>${S.po === 'draft' ? `<button class="btn" id="submit" ${S.terms && !S.drafting ? '' : 'disabled'}>Submit for approval</button>` : `<span class="muted small">Approved by Omar Haddad, Finance · Oct 28</span>`}</div>
+    const draft = S.po === 'draft';
+    $('#page').innerHTML = `<div class="ph"><div><div class="t"><h1>Northwind Analytics</h1>${draft ? '<span class="st">Draft</span>' : '<span class="st ok">Approved</span>'}</div>
+      <div class="meta"><span>PO-20418</span><span>Requester <b>Dana Price</b></span><span>RevOps</span><span>Nov 2026 – Apr 2027</span><span>Total <b class="num">${money(72000)}</b></span></div></div>
+      <div class="row">${draft ? `<button class="btn" id="submit" ${S.terms ? '' : 'disabled'}>Submit for approval</button>` : `<span class="faint small">Approved by Omar Haddad, Finance · Oct 28</span>`}</div></div>
       <div class="tabs" role="tablist">${[['overview', 'Overview'], ['receiving', 'Receiving'], ['activity', 'Activity']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${S.poTab === k}">${t}</button>`).join('')}</div>
-      <div id="tabbody"></div>`;
+      <div id="tb" class="fade"></div>`;
     $$('[data-tab]').forEach(b => b.onclick = () => { S.poTab = b.dataset.tab; VIEWS.po(); });
-    const sb = $('#submit'); if (sb) sb.onclick = () => { S.po = 'approved'; S.editing = null; toast('PO-20418 submitted and approved. Receipt terms saved.'); render(); };
+    const sb = $('#submit'); if (sb) sb.onclick = () => { S.po = 'approved'; S.editing = null; toast('PO-20418 submitted and approved with its receipt terms'); render(); };
     ({ overview: poOverview, receiving: poReceiving, activity: poActivity })[S.poTab]();
   },
-  chat() {
-    const msgs = [];
-    msgs.push(wrap('Wednesday, October 28', 'Procurement created a PO for you. Here is what I will check each month.', harborCard(), S.harbor && S.harbor.kind !== 'form'));
-    msgs.push(wrap('Monday, December 1', 'Did Northwind deliver November?', card('nov', 'Did Northwind deliver November?', [['y', 'Monthly report received Nov 28 <span class="muted">· email from Northwind</span>'], ['y', '38 of 40 hours logged <span class="muted">· shared timesheet</span>'], ['w', 'Amount on PO: $12,000']], S.nov)));
-    if (after('c4')) {
-      msgs.push(wrap('Monday, January 5', 'Did Northwind deliver December?', card(null, 'Did Northwind deliver December?', [['y', 'Monthly report received Dec 28'], ['y', '37 of 40 hours logged']], { kind: 'yes', at: 'Jan 5' })));
-      msgs.push(wrap('Monday, February 2', 'January for Northwind is received', `<div class="att done"><div class="row" style="margin-bottom:6px">${PV.auto()}</div><div class="q">January for Northwind is received. Nothing to do.</div>
-        <ul class="ev"><li><span class="y">✓</span><span>Report received Jan 28, 36 of 40 hours logged</span></li><li><span class="y">✓</span><span>Same amount as November and December, both confirmed by you</span></li><li><span class="y">✓</span><span>${money(12000)} is under your company's ${money(S.cap)} auto-receipt limit</span></li></ul>
-        ${S.janUndo ? `<div class="reply w">Undone. January is back with you to confirm.</div>` : `<div class="row" style="margin-top:8px"><button class="btn sec sm" id="undo">Undo</button><details><summary>Why was this automatic?</summary><p class="small muted" style="margin:6px 0 0">Independent evidence for every term, two confirmed months on this PO line, and an amount under the limit. One in ${Math.round(100 / S.smp)} auto-receipts is also spot-checked by finance.</p></details></div>`}</div>`));
-      msgs.push(wrap('Monday, March 2', 'Northwind logged 52 hours in February', card('feb', 'Northwind logged 52 hours in February. Did they deliver?', [['y', 'Monthly report received Feb 27'], ['n', '52 of 40 hours logged. No written approval for the extra 12 hours found.'], ['w', 'Amount on PO: $12,000']], S.feb)));
-    }
-    const mail = S.medium === 'email';
-    $('#page').innerHTML = `<div class="banner"><span>Dana never opens Stampli to receive. Billy asks here, and her answer becomes the receipt.</span><a href="#po">Back to Stampli</a></div>
-      <div class="head"><div class="l"><h1>${mail ? 'Dana\'s email' : 'Dana\'s work chat'}</h1></div><div class="seg" role="group" aria-label="Channel"><button data-med="chat" aria-pressed="${!mail}">Slack / Teams</button><button data-med="email" aria-pressed="${mail}">Email</button></div></div>
-      ${mail ? `<div class="mailwin"><div class="ch"><b>Inbox</b><span>dana.price@larkspur.example</span></div>${msgs.slice().reverse().join('')}</div>` : `<div class="chatwin"><div class="ch"><b># Billy (Stampli)</b><span>Direct message</span></div><div class="thread">${msgs.join('')}</div></div>`}`;
-    $$('[data-med]').forEach(b => b.onclick = () => { S.medium = b.dataset.med; VIEWS.chat(); });
-    $$('[data-ans]').forEach(b => b.onclick = () => answer(b.dataset.k, b.dataset.ans));
-    $$('[data-hb]').forEach(b => b.onclick = () => { S.harbor = b.dataset.hb === 'ok' ? { kind: 'ok' } : { kind: 'form' }; if (b.dataset.hb === 'ok') toast('Receipt terms accepted for PO-20441'); VIEWS.chat(); });
-    const hs = $('#hsave'); if (hs) hs.onclick = () => { S.harbor = { kind: 'changed', note: $('#hnote').value.trim() }; toast('Change sent. Billy updated the terms.'); VIEWS.chat(); };
-    const u = $('#undo'); if (u) u.onclick = () => { S.janUndo = true; toast('Auto-receipt undone. January is back with Dana.'); render(); };
-    const ps = $('#psave'); if (ps) ps.onclick = () => { const k = ps.dataset.k; const amt = Number($('#pamt').value) || 0; const note = $('#pnote').value.trim(); S[k] = { kind: 'part', amt, note, at: k === 'nov' ? 'Dec 1' : 'Mar 2' }; toast('Partial receipt recorded'); render(); };
-    const ns = $('#nsave'); if (ns) ns.onclick = () => { const k = ns.dataset.k; S[k] = { kind: 'no', note: $('#nnote').value.trim(), at: k === 'nov' ? 'Dec 1' : 'Mar 2' }; toast('Issue logged on the PO. Invoice will be held.'); render(); };
-  },
+
+  /* ================= Invoices ================= */
   invoices() {
-    const nw = novOutcome();
-    const rows = [
-      { id: 'NW-1187', v: 'Northwind Analytics', po: 'PO-20418', amt: 12000, rec: 'Dec 5', st: nw.st, rc: nw.rc },
-      { id: 'AO-55120', v: 'Acme Office Supply', po: 'PO-20377', amt: 1840, rec: 'Dec 4', st: 'Matched · ready to pay', rc: 's-ok' },
-      { id: 'CX-9021', v: 'Corvex IT Supply', po: 'PO-20433', amt: 8450, rec: 'Dec 4', st: 'Partial match · 3 of 5 received', rc: 's-warn' },
-      { id: 'BP-2208', v: 'BrightPath Cleaning', po: 'PO-20102', amt: 3200, rec: 'Dec 3', st: 'Waiting for receipt · Billy asking', rc: 's-blue' }];
-    const sel = rows.find(r => r.id === S.inv) || rows[0];
-    $('#page').innerHTML = `<div class="crumb">Accounts payable</div><div class="head"><div class="l"><h1>Invoices</h1></div><span class="muted small">4 new this week</span></div>
-      <div class="box scroll" style="padding:4px 12px"><table class="stack"><thead><tr><th>Invoice</th><th>Vendor</th><th>PO</th><th class="r">Amount</th><th>Received</th><th>Status</th></tr></thead><tbody>
-      ${rows.map(r => `<tr class="click ${r.id === sel.id ? 'sel' : ''}" data-inv="${r.id}"><td data-l="Invoice" class="num">${r.id}</td><td data-l="Vendor">${r.v}</td><td data-l="PO" class="num">${r.po}</td><td data-l="Amount" class="r num">${money(r.amt)}</td><td data-l="Received" class="num">${r.rec}</td><td data-l="Status"><span class="st ${r.rc}">${r.st}</span></td></tr>`).join('')}</tbody></table></div>
-      <div id="invd"></div>`;
-    $$('[data-inv]').forEach(tr => tr.onclick = () => { S.inv = tr.dataset.inv; VIEWS.invoices(); });
+    const rows = invRows(); const sel = rows.find(r => r.id === S.inv) || rows[0];
+    $('#page').innerHTML = `<div class="ph"><div><h1>Invoices</h1><div class="meta"><span>${rows.length} received this week</span><span>${rows.filter(r => r.cls === 'ok').length} ready to pay</span><span>${rows.filter(r => r.cls !== 'ok').length} need attention or are waiting</span></div></div></div>
+      <div class="split wide"><div class="panel scroll"><table class="tbl"><thead><tr><th>Invoice</th><th>Vendor</th><th>PO</th><th class="r">Amount</th><th>Due</th><th title="PO · Receipt · Invoice">Match</th><th>Status</th></tr></thead><tbody>
+      ${rows.map(r => `<tr class="click ${r.id === sel.id ? 'sel' : ''}" data-inv="${r.id}" tabindex="0"><td class="num">${r.id}</td><td>${r.v}</td><td class="num faint">${r.po}</td><td class="r num">${money(r.amt)}</td><td class="num faint">${r.due}</td><td><span class="mt"><i class="ok">P</i><i class="${r.m[0]}">R</i><i class="${r.m[1]}">I</i></span></td><td><span class="st ${r.cls}">${r.st}</span></td></tr>`).join('')}
+      </tbody></table></div><div id="invd" class="fade"></div></div>`;
+    $$('[data-inv]').forEach(tr => { tr.onclick = () => { S.inv = tr.dataset.inv; VIEWS.invoices(); }; tr.onkeydown = e => { if (e.key === 'Enter') tr.onclick(); }; });
     invDetail(sel);
   },
+
+  /* ================= Exceptions ================= */
   exceptions() {
-    const rows = excRows(); const open = rows.filter(x => !S.exc[x.id]).length;
-    const sel = rows.find(x => x.id === S.excSel) || rows[0];
-    $('#page').innerHTML = `<div class="crumb">Accounts payable</div><div class="head"><div class="l"><h1>Receiving exceptions</h1><span class="st ${open ? 's-warn' : 's-ok'}">${open} open</span></div><span class="muted small">138 of 142 PO lines this month received without AP</span></div>
-      <div class="grid2"><div class="box scroll" style="padding:4px 12px"><table class="stack"><thead><tr><th>Vendor</th><th>Issue</th><th>Status</th></tr></thead><tbody>
-      ${rows.map(x => `<tr class="click ${x.id === sel.id ? 'sel' : ''}" data-x="${x.id}"><td data-l="Vendor"><b>${x.v}</b><br><span class="muted small num">${x.po}</span></td><td data-l="Issue">${x.issue}</td><td data-l="Status">${S.exc[x.id] ? `<span class="st s-ok">Resolved</span>` : `<span class="st ${x.rc}">${x.tag}</span>`}</td></tr>`).join('')}</tbody></table></div>
-      <div class="box" id="xd"></div></div>`;
-    $$('[data-x]').forEach(tr => tr.onclick = () => { S.excSel = tr.dataset.x; VIEWS.exceptions(); });
-    const d = $('#xd');
-    d.innerHTML = `<h2>${sel.v}</h2><p class="muted small" style="margin:-6px 0 12px">${sel.po} · ${sel.issue}</p>
-      <ul class="ev">${sel.ev.map(([k, t]) => `<li><span class="${k}">${k === 'y' ? '✓' : k === 'n' ? '!' : '·'}</span><span>${t}</span></li>`).join('')}</ul>
-      <div class="callout" style="margin-top:12px"><div class="row" style="margin-bottom:4px">${PV.sug('Billy suggests')}</div>${sel.sug}</div>
-      ${S.exc[sel.id] ? `<div class="callout ok" style="margin-top:12px">${S.exc[sel.id]}</div>` : `<div class="row" style="margin-top:14px"><button class="btn" id="xa">${sel.act}</button><button class="btn sec" id="xr">Reassign</button></div>`}`;
-    const xa = $('#xa'); if (xa) xa.onclick = () => { S.exc[sel.id] = `Resolved by Marcus Lee: ${sel.done}`; toast('Exception resolved'); render(); };
-    const xr = $('#xr'); if (xr) xr.onclick = () => { S.exc[sel.id] = `Reassigned by Marcus Lee to ${sel.alt}, with the evidence attached.`; toast('Reassigned'); render(); };
+    const all = excRows(); const open = all.filter(x => !S.exc[x.id]); const res = all.filter(x => S.exc[x.id]);
+    const list = S.excF === 'open' ? open : res;
+    if (!S.excSel || !all.find(x => x.id === S.excSel)) S.excSel = (open[0] || all[0]).id;
+    const sel = all.find(x => x.id === S.excSel);
+    $('#page').innerHTML = `<div class="ph"><div><h1>Receiving exceptions</h1><div class="meta"><span><b>${open.length}</b> need a decision</span><span>138 of 142 PO lines this month were received without AP</span></div></div></div>
+      <div class="split md"><div class="panel"><div class="filt" role="group" aria-label="Filter"><button data-f="open" aria-pressed="${S.excF === 'open'}">Needs decision · ${open.length}</button><button data-f="res" aria-pressed="${S.excF === 'res'}">Resolved · ${res.length}</button></div>
+      ${list.length ? list.map(x => `<button class="xi ${S.exc[x.id] ? 'res' : ''}" data-x="${x.id}" aria-selected="${x.id === sel.id}"><span class="dot ${S.exc[x.id] ? 'done' : x.sev}"></span><span class="v">${x.v}</span><span class="xs faint num">${x.age}</span><span class="d">${x.short}</span></button>`).join('') : `<div class="empty">${S.excF === 'open' ? 'Nothing needs a decision. Every receipt this month is settled.' : 'No resolved exceptions yet.'}</div>`}</div>
+      <div class="panel fade" id="xd"></div></div>`;
+    $$('[data-f]').forEach(b => b.onclick = () => { S.excF = b.dataset.f; const l = S.excF === 'open' ? excRows().filter(x => !S.exc[x.id]) : excRows().filter(x => S.exc[x.id]); if (l[0]) S.excSel = l[0].id; VIEWS.exceptions(); });
+    $$('[data-x]').forEach(b => b.onclick = () => { S.excSel = b.dataset.x; VIEWS.exceptions(); });
+    const done = S.exc[sel.id];
+    $('#xd').innerHTML = `<div class="phd"><div><h2>${sel.v}</h2><div class="xs faint num">${sel.po} · ${money(sel.amt)}</div></div>${done ? '<span class="st ok">Resolved</span>' : `<span class="st ${sel.sev === 'er' ? 'er' : sel.sev === 'bl' ? 'bl' : 'wa'}">${sel.tag}</span>`}</div>
+      <div class="sec"><h3>What happened</h3><div>${sel.what}</div></div>
+      <div class="sec"><h3>Evidence</h3><ul class="evl">${sel.ev.map(([k, t]) => `<li><span class="${k}">${k === 'y' ? ic('check') : k === 'n' ? ic('alert') : ic('clock')}</span><span>${t}</span></li>`).join('')}</ul></div>
+      <div class="sec"><div class="rec"><div class="row" style="justify-content:space-between">${PV.sug('Billy recommends')}</div><p><b style="font-weight:600">${sel.rec}</b></p><p class="small muted">${sel.why}</p></div></div>
+      ${done ? `<div class="sec"><div class="outcome">${avatar('marcus', 'sm')}<div><b style="font-weight:500">${done.text}</b><div class="xs faint">Marcus Lee · Dec 5, 2026</div></div></div></div>` : `<div class="decide"><span class="xs faint" style="flex-basis:100%">Your decision</span><button class="btn" id="xa">${ic('check')}${sel.act}</button><button class="btn sec" id="xr">${ic('swap')}Reassign to ${sel.alt}</button></div>`}`;
+    const fin = (txt, kind) => { const id = sel.id; S.exc[id] = { text: txt, kind }; const next = excRows().find(x => !S.exc[x.id]); if (next) S.excSel = next.id; toast(kind === 'acc' ? 'Exception resolved' : 'Reassigned with the evidence attached', () => { delete S.exc[id]; S.excSel = id; S.excF = 'open'; render(); }); render(); };
+    const xa = $('#xa'); if (xa) xa.onclick = () => fin(sel.done, 'acc');
+    const xr = $('#xr'); if (xr) xr.onclick = () => fin(`Reassigned to ${sel.alt}, with the evidence attached`, 're');
   },
+
+  /* ================= Policy ================= */
   settings() {
-    const elig = Math.round(64 * Math.min(1, S.cap / 20000) ** 0.6); const sampled = Math.ceil(elig * S.smp / 100);
-    const samples = [['Lumen Translation', 'PO-20211', 4200, '4 delivered files, same amount 3 months running'], ['Northwind Analytics', 'PO-20418', 12000, 'Report Jan 28, 36 of 40 hours'], ['Keystone Payroll Services', 'PO-20090', 2950, 'Monthly payroll run confirmation email']];
-    $('#page').innerHTML = `<div class="crumb">Admin</div><div class="head"><div class="l"><h1>Auto-receipt rules</h1></div><span class="muted small">Owned by the controller</span></div>
-      <div class="kpis"><div class="kpi"><span>Receipt on file when invoice arrives</span><b class="num">71%</b><em>was 30% before</em></div><div class="kpi"><span>Median days to receipt</span><b class="num">1.4</b><em>was 15+</em></div><div class="kpi"><span>PO invoices held, no receipt</span><b class="num">9%</b><em>was about 40%</em></div><div class="kpi"><span>Sample checks failed</span><b class="num">0.6%</b><em>limit: 1%</em></div></div>
-      <p class="muted small" style="margin:-8px 0 16px">Sample figures for month 3 with design partners.</p>
-      <div class="grid2 even"><div class="box"><h2>When Billy may receive on its own</h2>
-        <div class="rule"><div><b>Independent evidence for every term</b><div class="muted small">A delivery email, report, timesheet or prior receipt. The vendor's invoice never counts.</div></div><span class="lock">Always on</span></div>
-        <div class="rule"><div><b>Confirmed history</b><div class="muted small">At least 2 earlier periods on the same PO line confirmed by a person, same amount</div></div><span class="lock">Always on</span></div>
-        <div class="rule"><div><label for="cap"><b>Limit per receipt</b></label><div class="muted small">Above this, a person always confirms</div></div><b class="num" id="capv">${money(S.cap)}</b><input id="cap" type="range" min="0" max="50000" step="2500" value="${S.cap}" style="grid-column:1/-1"></div>
-        <div class="rule"><div><label for="smp"><b>Spot-check sample</b></label><div class="muted small">Share of auto-receipts sent to finance for review</div></div><b class="num" id="smpv">${S.smp}%</b><input id="smp" type="range" min="5" max="50" step="5" value="${S.smp}" style="grid-column:1/-1"></div>
-        <div class="callout" id="eff" style="margin-top:8px"></div></div>
-      <div class="box"><h2>This month's spot checks</h2>${samples.map(([v, po, a, e], i) => `<div class="spot"><div class="spoth"><b>${v}</b><span class="num small muted">${money(a)}</span></div><div class="small muted"><span class="num">${po}</span> · ${e}</div><div class="spotf">${PV.auto()}${S.samples[i] ? `<span class="st ${S.samples[i] === 'ok' ? 's-ok' : 's-bad'}">${S.samples[i] === 'ok' ? 'Checked' : 'Flagged'}</span>` : `<span class="row"><button class="btn sm" data-sm="${i}" data-v="ok">Looks right</button><button class="btn sec sm" data-sm="${i}" data-v="bad">Flag</button></span>`}</div></div>`).join('')}</div></div>`;
-    const upd = () => { S.cap = +$('#cap').value; S.smp = +$('#smp').value; const e = Math.round(64 * Math.min(1, S.cap / 20000) ** 0.6); $('#capv').textContent = money(S.cap); $('#smpv').textContent = S.smp + '%'; $('#eff').innerHTML = `With these limits, about <b class="num">${e}</b> of 142 PO lines a month would be received automatically, and <b class="num">${Math.ceil(e * S.smp / 100)}</b> of those come to finance for a spot check.`; };
-    $('#cap').oninput = upd; $('#smp').oninput = upd; upd();
-    $$('[data-sm]').forEach(b => b.onclick = () => { S.samples[b.dataset.sm] = b.dataset.v; toast(b.dataset.v === 'ok' ? 'Marked as checked' : 'Flagged. The receipt goes back to the requester.'); VIEWS.settings(); });
+    const samples = [['Lumen Translation', 'PO-20211', 4200, '4 translated files in the shared folder; same amount 3 months running'], ['Northwind Analytics', 'PO-20418', 12000, 'Report received Jan 28; 36 of 40 hours'], ['Keystone Payroll Services', 'PO-20090', 2950, 'Payroll run confirmation email, Jan 30']];
+    const reviewed = Object.keys(S.samples).length;
+    $('#page').innerHTML = `<div class="ph"><div><h1>Auto-receipt policy</h1><div class="meta"><span>Owned by Priya Shah, Controller</span><span>Last changed Feb 2, 2027</span></div></div></div>
+      <div class="panel"><div class="phd"><h2>Performance</h2><span class="tag">Sample data · design partners, month 3</span></div><div class="kpis">
+        <div class="kpi"><span>Receipt on file when invoice arrives</span><b class="num">71%</b><em>Baseline 30%</em></div><div class="kpi"><span>Median days from delivery to receipt</span><b class="num">1.4</b><em>Baseline 15+</em></div><div class="kpi"><span>PO invoices held for a missing receipt</span><b class="num">9%</b><em>Baseline about 40%</em></div><div class="kpi"><span>Spot checks that failed</span><b class="num">0.6%</b><em>Limit 1%</em></div></div></div>
+      <div class="split" style="margin-top:16px"><div>
+        <div class="panel"><div class="phd"><div><h2>Safeguards</h2><div class="xs faint">Apply to every auto-receipt. They can't be switched off.</div></div><span class="locked">${ic('lock')}Always on</span></div>
+          <div class="rule"><span class="ri">${ic('file')}</span><div><div class="rt">Independent evidence for every term</div><div class="rd">A delivery email, report, timesheet or prior receipt. The vendor's invoice never counts as evidence.</div></div><span class="locked">${ic('lock')}</span></div>
+          <div class="rule"><span class="ri">${ic('user')}</span><div><div class="rt">Confirmed history</div><div class="rd">At least 2 earlier periods on the same PO line confirmed by a person, at the same amount.</div></div><span class="locked">${ic('lock')}</span></div>
+          <div class="rule"><span class="ri">${ic('undo')}</span><div><div class="rt">Requester is told, and can undo</div><div class="rd">Every auto-receipt is reported to the requester with the evidence and an Undo.</div></div><span class="locked">${ic('lock')}</span></div></div>
+        <div class="panel"><div class="phd"><div><h2>Your policy</h2><div class="xs faint">Applies to all PO lines that pass the safeguards</div></div>${ic('sliders')}</div>
+          <div class="ctrl"><div><label for="capn"><b style="font-weight:600">Limit per receipt</b></label><div class="xs faint">Above this amount, a person always confirms</div></div><div class="val"><span class="faint">$</span><input class="in num" id="capn" type="number" min="0" max="50000" step="500" value="${S.cap}"></div><input id="cap" type="range" min="0" max="50000" step="500" value="${S.cap}" aria-label="Limit per receipt"></div>
+          <div class="ctrl"><div><label for="smpn"><b style="font-weight:600">Spot-check sample</b></label><div class="xs faint">Share of auto-receipts sent to finance for review</div></div><div class="val"><input class="in num" id="smpn" type="number" min="5" max="50" step="5" value="${S.smp}" style="width:70px"><span class="faint">%</span></div><input id="smp" type="range" min="5" max="50" step="5" value="${S.smp}" aria-label="Spot-check sample"></div>
+          <div class="impact" id="eff"></div></div></div>
+      <div class="panel"><div class="phd"><div><h2>Spot checks · January</h2><div class="xs faint">${reviewed} of ${samples.length} reviewed</div></div><span class="prog"><i style="width:${reviewed / samples.length * 100}%"></i></span></div>
+        <table><tbody>${samples.map(([v, po, a, e], i) => `<tr><td><div class="row" style="justify-content:space-between"><b style="font-weight:600">${v}</b><span class="num">${money(a)}</span></div><div class="xs faint num">${po}</div><div class="small muted" style="margin:4px 0 8px">${e}</div><div class="row" style="justify-content:space-between">${PV.auto()}${S.samples[i] ? `<span class="st ${S.samples[i] === 'ok' ? 'ok' : 'er'}">${S.samples[i] === 'ok' ? 'Checked' : 'Flagged to requester'}</span>` : `<span class="row"><button class="btn sm" data-sm="${i}" data-v="ok">Looks right</button><button class="btn sec sm" data-sm="${i}" data-v="bad">Flag</button></span>`}</div></td></tr>`).join('')}</tbody></table></div></div>`;
+    const upd = (src) => {
+      if (src === 'r1') $('#capn').value = $('#cap').value; if (src === 'n1') $('#cap').value = $('#capn').value;
+      if (src === 'r2') $('#smpn').value = $('#smp').value; if (src === 'n2') $('#smp').value = $('#smpn').value;
+      S.cap = Math.max(0, Math.min(50000, +$('#capn').value || 0)); S.smp = Math.max(5, Math.min(50, +$('#smpn').value || 5));
+      const e = Math.round(64 * Math.min(1, S.cap / 20000) ** 0.6);
+      $('#eff').innerHTML = `At these settings, about <b class="num">${e}</b> of 142 PO lines a month pass the safeguards and are received automatically. <b class="num">${Math.ceil(e * S.smp / 100)}</b> of those come to finance for a spot check. Everything else goes to a person.`;
+    };
+    $('#cap').oninput = () => upd('r1'); $('#capn').oninput = () => upd('n1'); $('#smp').oninput = () => upd('r2'); $('#smpn').oninput = () => upd('n2'); upd();
+    $$('[data-sm]').forEach(b => b.onclick = () => { const i = b.dataset.sm; S.samples[i] = b.dataset.v; toast(b.dataset.v === 'ok' ? 'Spot check passed' : 'Flagged. The receipt goes back to the requester.', () => { delete S.samples[i]; VIEWS.settings(); }); VIEWS.settings(); });
   } };
 
-/* ---------- PO tabs ---------- */
 function poOverview() {
-  const tb = $('#tabbody');
-  tb.innerHTML = `<div class="grid2"><div><div class="box"><div class="fields"><div><span>Requester</span><strong>Dana Price</strong></div><div><span>Cost center</span><strong>RevOps</strong></div><div><span>Term</span><strong>Nov 2026 to Apr 2027</strong></div><div><span>Total</span><strong class="num">${money(72000)}</strong></div></div></div>
-    <div class="box scroll" style="padding:4px 12px"><table><thead><tr><th>Line</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Total</th></tr></thead><tbody><tr><td>RevOps analytics retainer (monthly)</td><td class="r num">6</td><td class="r num">${money(12000)}</td><td class="r num">${money(72000)}</td></tr></tbody></table></div>
-    <div class="box"><div class="row" style="justify-content:space-between"><b>Northwind_SOW_2026.pdf</b><span class="muted small">Attached by Dana · 2 pages</span></div><div class="row" style="margin:10px 0 2px">${PV.sug('Key terms found by Billy')}</div><div class="facts">${FACTS.map(([k, l, v]) => `<div class="fact f-${k}"><span>${l}</span><b>${v}</b></div>`).join('')}</div><details style="margin-top:10px"><summary>Show SOW text</summary>${SOW.map(l => `<p class="small" style="margin:6px 0;line-height:1.8">${fmt(l)}</p>`).join('')}<div class="legend2"><span><mark class="hl hl-date">Dates</mark></span><span><mark class="hl hl-money">Amounts</mark></span><span><mark class="hl hl-qty">Quantities</mark></span><span><mark class="hl hl-doc">Deliverables and proof</mark></span></div></details></div></div>
-    <div class="box" id="termsbox"></div></div>`;
+  $('#tb').innerHTML = `<div class="split"><div>
+    <div class="panel"><div class="phd"><h2>Details</h2></div><div class="pbd"><dl class="dl"><div><dt>Vendor</dt><dd>Northwind Analytics</dd></div><div><dt>Requester</dt><dd>Dana Price</dd></div><div><dt>Cost center</dt><dd>RevOps</dd></div><div><dt>Service period</dt><dd>Monthly, Nov 2026 – Apr 2027</dd></div><div><dt>Payment terms</dt><dd>Net 30</dd></div><div><dt>Approver</dt><dd>Omar Haddad</dd></div></dl></div></div>
+    <div class="panel scroll"><div class="phd"><h2>Line items</h2></div><table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Total</th></tr></thead><tbody><tr><td>RevOps analytics retainer · monthly</td><td class="r num">6</td><td class="r num">${money(12000)}</td><td class="r num">${money(72000)}</td></tr></tbody></table></div>
+    <div class="panel"><div class="phd"><h2>Documents</h2></div><div class="file"><span class="fi">${ic('file')}</span><div style="flex:1"><b style="font-weight:500">Northwind_SOW_2026.pdf</b><div class="xs faint">Statement of work · 2 pages · added by Dana Price</div></div>${S.terms ? PV.sug('6 key terms extracted') : '<span class="xs faint">Reading…</span>'}</div>
+      ${S.terms ? `<table class="ext"><tbody>${FACTS.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>
+      <div class="foot"><details><summary>Show source text ${ic('down')}</summary><div style="margin-top:8px;color:var(--tx)">${SOW.map(l => `<p style="margin:4px 0;line-height:1.7">${fmt(l)}</p>`).join('')}</div><div class="xs faint" style="margin-top:6px">Highlighted: the values Billy extracted</div></details></div>` : `<div class="pbd" style="padding-top:0"><div class="skel"></div><div class="skel" style="width:70%"></div></div>`}</div>
+  </div><div class="panel" id="terms"></div></div>`;
   terms();
 }
 
 function terms() {
-  const b = $('#termsbox'); if (!b) return;
-  if (!S.terms) { b.innerHTML = `<h2>Receipt terms</h2><p class="small muted">Billy is reading Northwind_SOW_2026.pdf…</p><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div>`; return; }
+  const b = $('#terms'); if (!b) return;
+  if (!S.terms) { b.innerHTML = `<div class="phd"><h2>Receipt terms</h2><span class="xs faint">Billy is reading the SOW…</span></div><div class="pbd"><div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:60%"></div><div class="skel" style="width:75%"></div></div>`; return; }
   const ro = S.po !== 'draft';
-  b.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:4px"><h2 style="margin:0">Receipt terms</h2>${ro ? PV.hum('Accepted by Dana') : PV.sug()}</div>
-    <p class="small muted" style="margin:0 0 6px">What counts as "received" each month. Billy checks evidence against these and asks you at the end of each month.</p>
-    ${S.terms.map(t => `<div class="term"><div>${S.editing === t.id ? `<input id="ed" value="${esc(t.label)}" aria-label="Edit term">` : `<b>${esc(t.label)}</b>`}<div class="small muted">Evidence: ${esc(t.ev)}</div><details><summary class="small">Why this term?</summary><div class="quote">From the SOW: "${fmt(t.src)}"</div></details></div>
-      <div>${ro ? '' : S.editing === t.id ? `<button class="btn sm" data-save="${t.id}">Save</button>` : `<button class="link small" data-edit="${t.id}">Edit</button> · <button class="link small" data-rm="${t.id}">Remove</button>`}</div></div>`).join('')}
-    <div class="term"><div><span class="small muted">Who confirms:</span> <b>Dana Price</b> <span class="small muted">· backup: Leo Martin (on the PO thread)</span></div><div></div></div>
-    ${ro ? '' : `<p class="small muted" style="margin:8px 0 0">Submitting the PO accepts these terms. You can change them later.</p>`}`;
-  $$('[data-edit]').forEach(x => x.onclick = () => { S.editing = x.dataset.edit; terms(); const i = $('#ed'); if (i) i.focus(); });
-  $$('[data-save]').forEach(x => x.onclick = () => { const t = S.terms.find(y => y.id === x.dataset.save); const v = $('#ed').value.trim(); if (v) { t.label = v; t.edited = true; } S.editing = null; terms(); toast('Term updated'); });
-  $$('[data-rm]').forEach(x => x.onclick = () => { if (S.terms.length <= 1) { toast('Keep at least one term'); return; } S.terms = S.terms.filter(y => y.id !== x.dataset.rm); terms(); toast('Term removed'); });
+  b.innerHTML = `<div class="phd"><div><h2>Receipt terms</h2><div class="xs faint">What counts as received, each month</div></div>${ro ? PV.hum('Accepted by Dana') : PV.sug()}</div>
+    ${S.terms.map((t, i) => `<div class="term"><span class="tn">${i + 1}</span><div>${S.editing === t.id ? `<input class="in" id="ed" value="${esc(t.label)}" aria-label="Edit term">` : `<div class="lb">${esc(t.label)}</div>`}
+      <div class="ev">${ic(t.evi)}<span>${esc(t.ev)}</span></div>
+      <details><summary class="xs">Source ${ic('down')}</summary><div class="src">"${fmt(t.src)}"<div class="xs faint" style="margin-top:2px">Northwind_SOW_2026.pdf</div></div></details></div>
+      <div class="acts">${ro ? '' : S.editing === t.id ? `<button class="btn sm" data-save="${t.id}">Save</button><button class="btn ghost sm" data-cancel>Cancel</button>` : `<button class="btn ghost sm" data-edit="${t.id}" aria-label="Edit term ${i + 1}">${ic('edit')}</button><button class="btn ghost sm" data-rm="${t.id}" aria-label="Remove term ${i + 1}">${ic('trash')}</button>`}</div></div>`).join('')}
+    <div class="foot"><div class="row" style="justify-content:space-between"><span>${ic('user')} Confirms each month: <b style="color:var(--tx);font-weight:500">Dana Price</b> · backup Leo Martin</span></div><div style="margin-top:4px">${ic('msg')} Asked in Slack, Teams or email at the end of each month. No login needed.</div>${ro ? '' : `<div class="xs faint" style="margin-top:6px">Submitting the PO accepts these terms. You can change them later.</div>`}</div>`;
+  $$('[data-edit]').forEach(x => x.onclick = () => { S.editing = x.dataset.edit; terms(); const i = $('#ed'); if (i) { i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter') $(`[data-save]`).click(); if (e.key === 'Escape') { S.editing = null; terms(); } }; } });
+  $$('[data-cancel]').forEach(x => x.onclick = () => { S.editing = null; terms(); });
+  $$('[data-save]').forEach(x => x.onclick = () => { const t = S.terms.find(y => y.id === x.dataset.save); const old = t.label; const v = $('#ed').value.trim(); if (v && v !== old) { t.label = v; t.edited = true; toast('Term updated', () => { t.label = old; terms(); }); } S.editing = null; terms(); });
+  $$('[data-rm]').forEach(x => x.onclick = () => { if (S.terms.length <= 1) { toast('Keep at least one term'); return; } const i = S.terms.findIndex(y => y.id === x.dataset.rm); const t = S.terms[i]; S.terms.splice(i, 1); terms(); toast('Term removed', () => { S.terms.splice(i, 0, t); terms(); }); });
 }
 
 function poReceiving() {
-  if (S.po === 'draft') { $('#tabbody').innerHTML = `<div class="box muted">Receiving starts once the PO is approved.</div>`; return; }
-  const nov = !after('c2') ? ['Collecting evidence', 's-blue', ''] : S.nov ? outcomeLabel(S.nov) : ['Waiting for Dana', 's-warn', 'Asked Dec 1'];
-  const per = [['Nov 2026', ...nov]];
-  if (after('c4')) { per.push(['Dec 2026', 'Received', 's-ok', PV.hum('Confirmed by Dana · Jan 5')]); per.push(['Jan 2027', S.janUndo ? 'Waiting for Dana' : 'Received', S.janUndo ? 's-warn' : 's-ok', S.janUndo ? 'Auto-receipt undone' : PV.auto()]); per.push(['Feb 2027', ...(S.feb ? outcomeLabel(S.feb) : ['Waiting for Dana', 's-warn', 'Over the hours cap'])]); }
-  $('#tabbody').innerHTML = `<div class="box scroll" style="padding:4px 12px"><table class="stack"><thead><tr><th>Period</th><th>Status</th><th>How</th></tr></thead><tbody>${per.map(p => `<tr><td data-l="Period">${p[0]}</td><td data-l="Status"><span class="st ${p[2]}">${p[1]}</span></td><td data-l="How">${p[3]}</td></tr>`).join('')}</tbody></table></div>
-    <div class="box"><h2>November evidence</h2><ul class="ev">${(S.terms || TERMS0).map((t, i) => { const got = after('c2') && i < 2; return `<li><span class="${got ? 'y' : 'w'}">${got ? '✓' : '·'}</span><span><b>${esc(t.label)}</b><br><span class="muted small">${got ? (i === 0 ? 'Report email from Northwind, Nov 28 (Dana cc\'d)' : 'Timesheet: 38 of 40 hours, updated Nov 30') : i === 2 ? 'Checked when the invoice arrives' : 'Waiting for evidence'}</span></span></li>`; }).join('')}</ul></div>`;
+  if (S.po === 'draft') { $('#tb').innerHTML = `<div class="panel"><div class="empty">Receiving starts once the PO is approved.</div></div>`; return; }
+  const nov = !after('c2') ? ['Collecting evidence', 'bl', '<span class="faint">Ask on Dec 1</span>'] : S.nov && S.nov.kind && ['yes', 'part', 'no'].includes(S.nov.kind) ? outcomeLabel(S.nov) : ['Waiting for Dana', 'wa', '<span class="faint">Asked Dec 1 in Slack</span>'];
+  const per = [['November 2026', ...nov]];
+  if (after('c4')) { per.push(['December 2026', 'Received', 'ok', PV.hum('Dana · Jan 5')]); per.push(['January 2027', S.janUndo ? 'Waiting for Dana' : 'Received', S.janUndo ? 'wa' : 'ok', S.janUndo ? '<span class="faint">Auto-receipt undone</span>' : PV.auto()]); per.push(['February 2027', ...(S.feb && ['yes', 'part', 'no'].includes(S.feb.kind) ? outcomeLabel(S.feb) : ['Waiting for Dana', 'wa', '<span class="faint">Over the hours cap</span>'])]); }
+  const got = after('c2');
+  $('#tb').innerHTML = `<div class="split"><div class="panel scroll"><div class="phd"><h2>Periods</h2><span class="xs faint">6 monthly periods</span></div><table class="per"><thead><tr><th>Period</th><th>Status</th><th>Received by</th></tr></thead><tbody>${per.map(p => `<tr><td>${p[0]}</td><td><span class="st ${p[2]}">${p[1]}</span></td><td>${p[3]}</td></tr>`).join('')}</tbody></table></div>
+    <div class="panel"><div class="phd"><h2>November evidence</h2>${got ? '<span class="xs faint">2 of 2 checks before invoice</span>' : ''}</div><div class="pbd"><ul class="evl">${(S.terms || TERMS0).map((t, i) => { const ok = got && i < 2; return `<li><span class="${ok ? 'y' : 'w'}">${ok ? ic('check') : ic('clock')}</span><span><b style="font-weight:500">${esc(t.label)}</b><br><span class="faint xs">${ok ? (i === 0 ? 'Report email from Northwind · Nov 28 · Dana cc\'d' : 'Timesheet · 38 of 40 hours · updated Nov 30') : i === 2 ? 'Checked against the invoice' : 'Waiting for evidence'}</span></span></li>`; }).join('')}</ul></div></div></div>`;
 }
 
 function poActivity() {
-  const a = [['Oct 28', 'Dana Price attached Northwind_SOW_2026.pdf'], ['Oct 28', 'Billy suggested 3 receipt terms from the SOW']];
-  if (S.terms && S.terms.some(t => t.edited)) a.push(['Oct 28', 'Dana Price edited a receipt term']);
-  if (S.po !== 'draft') a.push(['Oct 28', 'Dana Price submitted the PO with receipt terms. Approved by Omar Haddad']);
-  if (after('c2')) a.push(['Nov 28', 'Billy matched a report email from Northwind to "report delivered"'], ['Nov 30', 'Billy matched the timesheet (38 of 40 hours)'], ['Dec 1', 'Billy asked Dana Price to confirm November']);
-  if (S.nov) a.push([S.nov.at, `Dana Price answered: ${outcomeLabel(S.nov)[0]}`]);
-  if (after('c3')) a.push(['Dec 5', 'Invoice NW-1187 received. ' + novOutcome().st]);
-  $('#tabbody').innerHTML = `<div class="box"><table><tbody>${a.map(([d, t]) => `<tr><td class="num muted" style="width:6em">${d}</td><td>${t}</td></tr>`).join('')}</tbody></table></div>`;
+  const a = [['Oct 28', 'Dana Price', 'attached Northwind_SOW_2026.pdf'], ['Oct 28', 'Billy', 'suggested 3 receipt terms from the SOW']];
+  if (S.terms && S.terms.some(t => t.edited)) a.push(['Oct 28', 'Dana Price', 'edited a receipt term']);
+  if (S.po !== 'draft') a.push(['Oct 28', 'Dana Price', 'submitted the PO with receipt terms; approved by Omar Haddad']);
+  if (after('c2')) a.push(['Nov 28', 'Billy', 'matched a report email from Northwind to term 1'], ['Nov 30', 'Billy', 'matched the timesheet (38 of 40 hours) to term 2'], ['Dec 1', 'Billy', 'asked Dana Price to confirm November in Slack']);
+  if (S.nov && ['yes', 'part', 'no'].includes(S.nov.kind)) a.push([S.nov.at, 'Dana Price', `answered: ${outcomeLabel(S.nov)[0].toLowerCase()}`]);
+  if (after('c3')) a.push(['Dec 5', 'Billy', `received invoice NW-1187: ${novOutcome().st.toLowerCase()}`]);
+  $('#tb').innerHTML = `<div class="panel"><table><tbody>${a.map(([d, w, t]) => `<tr><td class="num faint" style="width:80px">${d}</td><td>${w === 'Billy' ? `<span class="pv sug" style="margin-right:6px">${ic('spark')}Billy</span>` : `<b style="font-weight:500">${w}</b> `}${t}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
-/* ---------- chat ---------- */
-function card(k, q, ev, ans) {
-  const evh = `<ul class="ev">${ev.map(([c, t]) => `<li><span class="${c}">${c === 'y' ? '✓' : c === 'n' ? '!' : '·'}</span><span>${t}</span></li>`).join('')}</ul>`;
-  let foot;
-  if (ans && ans.kind === 'yes') foot = `<div class="reply">✓ You confirmed: received. Saved as the receipt, with this evidence.</div>`;
-  else if (ans && ans.kind === 'part') foot = `<div class="reply w">You confirmed part of it: ${money(ans.amt)}${ans.note ? ` · "${esc(ans.note)}"` : ''}. The rest goes to AP with your note.</div>`;
-  else if (ans && ans.kind === 'no') foot = `<div class="reply w">You reported a problem${ans.note ? `: "${esc(ans.note)}"` : ''}. Billy opened a thread with Northwind and the invoice will be held.</div>`;
-  else if (ans && ans.kind === 'partform') foot = `<div class="row" style="margin-top:8px"><label for="pamt" class="small">Amount to receive</label><input id="pamt" type="number" min="0" value="${k === 'feb' ? 12000 : 9000}"><textarea class="in" id="pnote" placeholder="What was missing? (optional)" aria-label="Note"></textarea><button class="btn sm" id="psave" data-k="${k}">Save</button></div>`;
-  else if (ans && ans.kind === 'noform') foot = `<div class="row" style="margin-top:8px"><textarea class="in" id="nnote" placeholder="What went wrong?" aria-label="What went wrong"></textarea><button class="btn sm" id="nsave" data-k="${k}">Send</button></div>`;
-  else foot = `<div class="row" style="margin-top:10px"><button class="btn sm" data-k="${k}" data-ans="yes">Yes, received</button><button class="btn sec sm" data-k="${k}" data-ans="part">Partly</button><button class="btn sec sm" data-k="${k}" data-ans="no">No, there's a problem</button></div>`;
-  const done = ans && ['yes', 'part', 'no'].includes(ans.kind);
-  return `<div class="att ${done ? 'done' : ''}"><div class="q">${q}</div>${evh}<details><summary class="small">See the receipt terms</summary><p class="small muted" style="margin:6px 0 0">${(S.terms || TERMS0).map(t => esc(t.label)).join(' · ')}</p></details>${foot}</div>`;
-}
-function wrap(day, subj, att) {
-  if (S.medium === 'email') return `<div class="mail"><div class="mh"><span class="bot">B</span><div><b>Billy</b> <span class="muted small">via Stampli · ${day}, 9:00 AM</span><div class="subj">${subj}</div>${att}</div></div></div>`;
-  return `<div class="day">${day}</div><div class="msg"><span class="bot">B</span><div><div class="who">Billy <small>Stampli · 9:00 AM</small></div>${att}</div></div>`;
-}
-function harborCard() {
-  const h = S.harbor; const terms = ['Agreed monthly design deliverables shared with you', 'Amount matches the PO: $6,500 per month'];
-  let foot;
-  if (!h) foot = `<div class="row" style="margin-top:10px"><button class="btn sm" data-hb="ok">Looks right</button><button class="btn sec sm" data-hb="change">Change a term</button></div>`;
-  else if (h.kind === 'form') foot = `<div class="row" style="margin-top:8px"><textarea class="in" id="hnote" placeholder="What should change? e.g. add the brand guide as a deliverable" aria-label="What should change"></textarea><button class="btn sm" id="hsave">Send</button></div>`;
-  else if (h.kind === 'ok') foot = `<div class="reply">✓ You accepted these terms. Billy will ask you at the end of each month.</div>`;
-  else foot = `<div class="reply">✓ Billy updated the terms with your change${h.note ? `: "${esc(h.note)}"` : ''}.</div>`;
-  return `<div class="att ${h && h.kind !== 'form' ? 'done' : ''}"><div class="row" style="margin-bottom:6px">${h && h.kind !== 'form' ? PV.hum('Accepted by Dana') : PV.sug()}</div><div class="q">Procurement created PO-20441 for you: Harbor Design Co., ${money(6500)} a month.</div><p class="small muted" style="margin:0 0 6px">You didn't raise this one in Stampli, so here's what I'll check each month before it's received:</p>
-    <ul class="ev">${terms.map(t => `<li><span class="w">·</span><span>${t}</span></li>`).join('')}</ul><details><summary class="small">Where did these come from?</summary><p class="small muted" style="margin:6px 0 0">From the signed proposal attached to the PO: "${fmt('{{doc|Monthly}} design retainer, {{money|$6,500 per month}}, {{doc|deliverables}} agreed {{date|at the start of each month}}.')}"</p></details>${foot}</div>`;
-}
-function answer(k, a) {
-  const at = k === 'nov' ? 'Dec 1' : 'Mar 2';
-  if (a === 'yes') { S[k] = { kind: 'yes', at }; toast('Receipt recorded. AP won\'t need to ask.'); }
-  if (a === 'part') S[k] = { kind: 'partform' };
-  if (a === 'no') S[k] = { kind: 'noform' };
-  render();
-}
-const outcomeLabel = o => o.kind === 'yes' ? ['Received', 's-ok', PV.hum('Confirmed by Dana · ' + o.at)] : o.kind === 'part' ? ['Partly received', 's-warn', PV.hum('Dana · ' + money(o.amt))] : o.kind === 'no' ? ['Not received', 's-bad', PV.hum('Reported by Dana')] : ['Waiting for Dana', 's-warn', ''];
+/* ================= invoices data/detail ================= */
 function novOutcome() {
   const n = S.nov && ['yes', 'part', 'no'].includes(S.nov.kind) ? S.nov : null;
-  if (!n) return { st: 'Waiting for receipt · Billy asking', rc: 's-blue' };
-  if (n.kind === 'yes') return { st: 'Matched · ready to pay', rc: 's-ok' };
-  if (n.kind === 'part') return { st: 'Partial match · in exceptions', rc: 's-warn' };
-  return { st: 'On hold · requester reported a problem', rc: 's-bad' };
+  if (!n) return { st: 'Awaiting receipt', cls: 'bl', m: ['', ''] };
+  if (n.kind === 'yes') return { st: 'Ready to pay', cls: 'ok', m: ['ok', 'ok'] };
+  if (n.kind === 'part') return { st: 'Needs attention', cls: 'wa', m: ['wa', 'wa'] };
+  return { st: 'On hold', cls: 'er', m: ['wa', 'wa'] };
 }
-
-/* ---------- invoices detail ---------- */
+function invRows() {
+  const nw = novOutcome();
+  return [
+    { id: 'NW-1187', v: 'Northwind Analytics', po: 'PO-20418', amt: 12000, due: 'Jan 4', st: nw.st, cls: nw.cls, m: nw.m },
+    { id: 'AO-55120', v: 'Acme Office Supply', po: 'PO-20377', amt: 1840, due: 'Jan 3', st: 'Ready to pay', cls: 'ok', m: ['ok', 'ok'] },
+    { id: 'CX-9021', v: 'Corvex IT Supply', po: 'PO-20433', amt: 8450, due: 'Jan 3', st: 'Needs attention', cls: 'wa', m: ['wa', 'wa'] },
+    { id: 'BP-2208', v: 'BrightPath Cleaning', po: 'PO-20102', amt: 3200, due: 'Jan 2', st: 'Awaiting receipt', cls: 'bl', m: ['', ''] }];
+}
 function invDetail(r) {
   const d = $('#invd');
-  if (r.id !== 'NW-1187') { d.innerHTML = `<div class="box"><h2>${r.id} · ${r.v}</h2><p class="muted" style="margin:0">${r.id === 'CX-9021' ? 'Noa Peretz (IT) confirmed 3 of 5 laptops from the carrier delivery email. This one is in Receiving exceptions.' : r.id === 'BP-2208' ? 'The requester left the company. Billy re-routed the receipt question to Omer Katz in Facilities and will escalate if he doesn\'t answer.' : 'Receipt confirmed by the office manager on Nov 30, before the invoice.'}</p></div>`; return; }
+  const docs = (po, rc, iv, l1, l2) => `<div class="m3"><div class="doc"><div class="k">${ic('po')}Purchase order</div><div class="v num">${po[0]}</div><div class="s">${po[1]}</div></div><div class="link ${l1}"><span>${l1 === 'ok' ? ic('check') : l1 === 'wa' ? ic('alert') : ''}</span></div><div class="doc ${rc[2] || ''}"><div class="k">${ic('check')}Receipt</div><div class="v num">${rc[0]}</div><div class="s">${rc[1]}</div></div><div class="link ${l2}"><span>${l2 === 'ok' ? ic('check') : l2 === 'wa' ? ic('alert') : ''}</span></div><div class="doc"><div class="k">${ic('inv')}Invoice</div><div class="v num">${iv[0]}</div><div class="s">${iv[1]}</div></div></div>`;
+  if (r.id !== 'NW-1187') {
+    const o = { 'AO-55120': ['ok', 'Ready to pay', 'PO, receipt and invoice agree.', [money(1840), 'PO-20377'], [money(1840), 'Office manager · Nov 30'], [money(1840), 'Received Dec 4'], 'ok', 'ok'], 'CX-9021': ['wa', 'Needs attention: 2 laptops not received', 'Noa Peretz (IT) confirmed 3 of 5 from the carrier email; two boxes were monitors sent by mistake. Resolve it in Receiving exceptions.', ['5 × laptop', money(8450)], ['3 × laptop', 'Noa Peretz · Dec 3', 'miss'], ['5 × laptop', money(8450)], 'wa', 'wa'], 'BP-2208': ['bl', 'Awaiting receipt', 'The requester left the company. Billy re-routed the question to Omer Katz (Facilities) on Dec 1 and will escalate if there is no answer.', [money(3200), 'Monthly cleaning'], ['Not yet', 'Asked Omer Katz · Dec 1', 'miss'], [money(3200), 'Received Dec 3'], '', ''] }[r.id];
+    d.innerHTML = `<div class="panel"><div class="phd"><div><h2 class="num">${r.id}</h2><div class="xs faint">${r.v} · due ${r.due}</div></div><b class="num" style="font-size:18px">${money(r.amt)}</b></div><div class="pbd"><div class="verdict ${o[0]}">${ic(o[0] === 'ok' ? 'check' : o[0] === 'bl' ? 'clock' : 'alert')}<div><b>${o[1]}</b>${o[2]}</div></div>${docs(o[3], o[4], o[5], o[6], o[7])}${r.id === 'CX-9021' ? `<a class="btn sec" href="#exceptions">${ic('arrow')}Open in Receiving exceptions</a>` : ''}</div></div>`;
+    return;
+  }
   const n = S.nov && ['yes', 'part', 'no'].includes(S.nov.kind) ? S.nov : null;
   const recAmt = !n ? null : n.kind === 'yes' ? 12000 : n.kind === 'part' ? n.amt : 0;
-  const ok = n && n.kind === 'yes';
-  d.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">NW-1187 · 3-way match</h2>${ok ? '<span class="st s-ok">Sent to payment · due Jan 4</span>' : ''}</div>
-    <div class="three"><div class="doc ok"><span>Purchase order</span><b class="num">${money(12000)}</b>PO-20418 · November</div>
-    <div class="doc ${ok ? 'ok' : 'warn'}"><span>Receipt</span><b class="num">${recAmt === null ? 'None yet' : money(recAmt)}</b>${n ? PV.hum('Confirmed by Dana · ' + n.at) : 'Billy asked Dana on Dec 1'}</div>
-    <div class="doc ${ok ? 'ok' : 'warn'}"><span>Invoice</span><b class="num">${money(12000)}</b>Received Dec 5</div></div>
-    ${ok ? `<div class="callout ok" style="margin-top:14px">Receipt was on file 4 days before the invoice arrived. No follow-ups needed.</div>` : `<div class="callout warn" style="margin-top:14px">${!n ? 'No receipt yet. Billy is waiting on Dana\'s answer from Dec 1. Go to Slack / Teams and answer it to see the match pass.' : n.kind === 'part' ? 'Dana received part of it. The difference is in Receiving exceptions with her note.' : 'Dana reported a problem. The invoice is on hold and Billy opened a thread with Northwind.'}</div>`}
-    ${n ? `<details style="margin-top:12px"><summary>Receipt evidence</summary><ul class="ev" style="margin-top:6px"><li><span class="y">✓</span><span>Report email from Northwind, Nov 28</span></li><li><span class="y">✓</span><span>Timesheet: 38 of 40 hours, Nov 30</span></li><li><span class="y">✓</span><span>Dana Price answered in Slack, ${n.at}</span></li></ul></details>` : ''}</div>`;
+  const v = !n ? ['bl', 'Awaiting receipt', 'Billy asked Dana on Dec 1 and is waiting for her answer. Answer in Dana\'s Slack to see the match complete.']
+    : n.kind === 'yes' ? ['ok', 'Ready to pay', 'Receipt was on file 4 days before the invoice. Sent to payment approval, due Jan 4.']
+    : n.kind === 'part' ? ['wa', `Needs attention: receipt is ${money(12000 - n.amt)} short`, 'Dana confirmed part of November. The difference is in Receiving exceptions with her note.']
+    : ['er', 'On hold: requester reported a problem', 'Dana reported that November wasn\'t delivered as agreed. Billy opened a thread with Northwind.'];
+  const cmp = [['Amount', money(12000), recAmt === null ? '—' : money(recAmt), money(12000), recAmt === 12000], ['Period', 'Nov 2026', n ? 'Nov 2026' : '—', 'Nov 2026', !!n], ['Hours', 'Up to 40', n ? '38' : '—', '—', !!n]];
+  d.innerHTML = `<div class="panel"><div class="phd"><div><h2 class="num">NW-1187</h2><div class="xs faint">Northwind Analytics · received Dec 5 · due Jan 4</div></div><b class="num" style="font-size:18px">${money(12000)}</b></div><div class="pbd">
+    <div class="verdict ${v[0]}">${ic(v[0] === 'ok' ? 'check' : v[0] === 'bl' ? 'clock' : 'alert')}<div><b>${v[1]}</b>${v[2]}</div></div>
+    ${docs([money(12000), 'PO-20418 · November'], [recAmt === null ? 'Not yet' : money(recAmt), n ? 'Dana Price · ' + n.at : 'Asked Dana · Dec 1', n && n.kind === 'yes' ? '' : 'miss'], [money(12000), 'Received Dec 5'], 'ok', n ? (n.kind === 'yes' ? 'ok' : 'wa') : '')}
+    <table class="cmp"><thead><tr><th></th><th class="r">PO</th><th class="r">Receipt</th><th class="r">Invoice</th><th></th></tr></thead><tbody>${cmp.map(([k, a, b2, c, ok]) => `<tr><td class="faint">${k}</td><td class="r num">${a}</td><td class="r num">${b2}</td><td class="r num">${c}</td><td>${ok ? `<span style="color:var(--ok)">${ic('check')}</span>` : n ? `<span style="color:var(--wa)">${ic('alert')}</span>` : ''}</td></tr>`).join('')}</tbody></table>
+    ${n ? `<details style="margin-top:12px"><summary>Receipt evidence ${ic('down')}</summary><ul class="evl" style="margin-top:6px"><li><span class="y">${ic('check')}</span><span>Report email from Northwind · Nov 28</span></li><li><span class="y">${ic('check')}</span><span>Timesheet · 38 of 40 hours · Nov 30</span></li><li><span class="y">${ic('check')}</span><span>${PV.hum('Dana Price')} answered in Slack · ${n.at}</span></li></ul></details>` : ''}
+    ${n && n.kind !== 'yes' ? `<div style="margin-top:12px"><a class="btn sec" href="#exceptions">${ic('arrow')}Open in Receiving exceptions</a></div>` : ''}</div></div>`;
 }
 
 function excRows() {
   const r = [];
-  if (S.nov && S.nov.kind === 'part') r.push({ id: 'x0', v: 'Northwind Analytics', po: 'PO-20418', issue: `Dana received ${money(S.nov.amt)} of ${money(12000)}`, tag: 'Partly received', rc: 's-warn', ev: [['y', 'Report received Nov 28'], ['y', '38 of 40 hours'], ['n', `Dana's note: ${S.nov.note ? esc(S.nov.note) : 'none'}`]], sug: `Pay ${money(S.nov.amt)} now and ask Northwind for a credit note for the rest.`, act: 'Pay received amount', done: 'paid the received amount, credit note requested from Northwind.', alt: 'Dana Price' });
-  r.push({ id: 'x1', v: 'Corvex IT Supply', po: 'PO-20433', issue: '3 of 5 laptops received, invoice bills 5', tag: 'Quantity mismatch', rc: 's-warn', ev: [['y', 'Carrier email: 5 boxes delivered Dec 3'], ['n', 'Noa Peretz (IT) confirmed 3 of 5: two boxes were monitors sent by mistake'], ['w', 'Invoice CX-9021 bills 5 laptops']], sug: 'Pay for 3 laptops, hold 2, and keep the PO open for the rest.', act: 'Pay for 3, hold 2', done: 'paid for 3 laptops, 2 held, PO left open.', alt: 'Noa Peretz' });
-  r.push({ id: 'x2', v: 'BrightPath Cleaning', po: 'PO-20102', issue: 'Requester left. Omer Katz (Facilities) asked Dec 1, no answer', tag: 'No answer', rc: 's-bad', ev: [['y', 'Monthly service, same amount for 6 months, all received'], ['w', 'Original requester left the company in November'], ['n', 'Omer Katz has not answered in 3 business days']], sug: 'Ask Omer\'s manager, Tal Ben-Ami. Billy will send the same one-tap card.', act: 'Ask Tal Ben-Ami', done: 'sent to Tal Ben-Ami with the evidence attached.', alt: 'Facilities team' });
-  r.push({ id: 'x3', v: 'Lumen Translation', po: 'PO-20211', issue: 'Auto-receipt pulled for a spot check', tag: 'Sample check', rc: 's-blue', ev: [['y', '4 translated files delivered to the shared folder'], ['y', 'Same amount 3 months running, all confirmed']], sug: 'Evidence looks complete. Mark as checked.', act: 'Mark as checked', done: 'spot check passed.', alt: 'Priya Shah' });
+  if (S.nov && S.nov.kind === 'part') r.push({ id: 'x0', v: 'Northwind Analytics', po: 'PO-20418', amt: 12000, age: 'Today', sev: 'wa', tag: 'Partly received', short: `Dana received ${money(S.nov.amt)} of ${money(12000)}`, what: `Dana confirmed ${money(S.nov.amt)} of the ${money(12000)} November retainer. The invoice bills the full amount.`, ev: [['y', 'Report received Nov 28'], ['y', '38 of 40 hours logged'], ['n', `Dana's note: ${S.nov.note ? '"' + esc(S.nov.note) + '"' : 'none given'}`]], rec: `Pay ${money(S.nov.amt)} now and request a credit note for ${money(12000 - S.nov.amt)}.`, why: 'The requester is the only person who saw the work. Her partial confirmation is the receipt; the rest should not be paid without a credit note or a corrected confirmation.', act: `Pay ${money(S.nov.amt)}, request credit`, done: `Paid ${money(S.nov.amt)}; credit note requested from Northwind`, alt: 'Dana Price' });
+  if (S.nov && S.nov.kind === 'no') r.push({ id: 'x9', v: 'Northwind Analytics', po: 'PO-20418', amt: 12000, age: 'Today', sev: 'er', tag: 'Not received', short: 'Dana reported a problem with November', what: 'Dana answered that November wasn\'t delivered as agreed. The invoice is on hold.', ev: [['y', 'Report email received Nov 28'], ['n', `Dana's note: ${S.nov.note ? '"' + esc(S.nov.note) + '"' : 'none given'}`]], rec: 'Keep the invoice on hold and let Dana settle it with Northwind on the PO thread.', why: 'There is no confirmed receipt, so there is nothing to pay against yet.', act: 'Keep on hold', done: 'Kept on hold; Northwind contacted on the PO thread', alt: 'Dana Price' });
+  r.push({ id: 'x1', v: 'Corvex IT Supply', po: 'PO-20433', amt: 8450, age: '1 day', sev: 'wa', tag: 'Quantity mismatch', short: '3 of 5 laptops received, invoice bills 5', what: 'The invoice bills 5 laptops. Noa Peretz (IT) confirmed only 3 arrived.', ev: [['y', 'Carrier email: 5 boxes delivered Dec 3'], ['n', 'Noa Peretz confirmed 3 of 5: two boxes were monitors sent by mistake'], ['w', 'Invoice CX-9021 bills 5 laptops']], rec: 'Pay for 3 laptops, hold 2, keep the PO open.', why: 'The carrier email shows boxes, not contents. Noa opened them, so her count is the better evidence.', act: 'Pay for 3, hold 2', done: 'Paid for 3 laptops; 2 held; PO left open', alt: 'Noa Peretz' });
+  r.push({ id: 'x2', v: 'BrightPath Cleaning', po: 'PO-20102', amt: 3200, age: '4 days', sev: 'er', tag: 'No answer', short: 'Requester left; Facilities hasn\'t answered', what: 'The original requester left in November. Billy re-routed the question to Omer Katz (Facilities) on Dec 1; no answer in 3 business days.', ev: [['y', '6 months of the same amount, all received'], ['w', 'Original requester left the company in November'], ['n', 'Omer Katz hasn\'t answered since Dec 1']], rec: 'Ask Omer\'s manager, Tal Ben-Ami, with the same one-tap message.', why: 'Next person up the routing chain. AP is the last resort, and the history is clean, so a manager can answer in seconds.', act: 'Ask Tal Ben-Ami', done: 'Sent to Tal Ben-Ami with the evidence', alt: 'Facilities team' });
+  r.push({ id: 'x3', v: 'Lumen Translation', po: 'PO-20211', amt: 4200, age: '2 days', sev: 'bl', tag: 'Spot check', short: 'Auto-receipt picked for a spot check', what: 'Billy auto-received January. This one was picked at random for a check.', ev: [['y', '4 translated files in the shared folder'], ['y', 'Same amount 3 months running, all confirmed by the requester']], rec: 'Mark as checked.', why: 'Every term has independent evidence and the history is consistent.', act: 'Mark as checked', done: 'Spot check passed', alt: 'Priya Shah' });
   return r;
 }
 
-/* ---------- guide ---------- */
+/* ================= external requester experience ================= */
+const outcomeLabel = o => o.kind === 'yes' ? ['Received', 'ok', PV.hum('Dana · ' + o.at)] : o.kind === 'part' ? ['Partly received', 'wa', PV.hum('Dana · ' + money(o.amt))] : o.kind === 'no' ? ['Not received', 'er', PV.hum('Dana · reported issue')] : ['Waiting for Dana', 'wa', ''];
+function msgs() {
+  const m = [];
+  m.push({ id: 'm0', day: 'Wednesday, October 28', date: 'Oct 28', subj: 'Confirm what counts as received: Harbor Design Co.', body: harborBody() });
+  m.push({ id: 'm1', day: 'Monday, December 1', date: 'Dec 1', subj: 'Did Northwind deliver November?', body: askBody('nov', 'Did <b>Northwind Analytics</b> deliver November?', `${money(12000)} · PO-20418`, ['Report received Nov 28', '38 of 40 hours logged'], [], S.nov) });
+  if (after('c4')) {
+    m.push({ id: 'm2', day: 'Monday, January 5', date: 'Jan 5', subj: 'Did Northwind deliver December?', body: askBody(null, 'Did <b>Northwind Analytics</b> deliver December?', `${money(12000)} · PO-20418`, ['Report received Dec 28', '37 of 40 hours logged'], [], { kind: 'yes', at: 'Jan 5' }) });
+    m.push({ id: 'm3', day: 'Monday, February 2', date: 'Feb 2', subj: 'Received for you: Northwind, January', body: autoBody() });
+    m.push({ id: 'm4', day: 'Monday, March 2', date: 'Mar 2', subj: 'Northwind went over the hours cap in February', body: askBody('feb', '<b>Northwind Analytics</b> logged 52 hours in February. Did they deliver?', `${money(12000)} · PO-20418 · cap is 40 hours`, ['Report received Feb 27'], ['52 of 40 hours, no written approval found'], S.feb) });
+  }
+  return m;
+}
+function evDetails(ok, warn) { return `<details><summary>View evidence ${ic('down')}</summary><ul class="evl" style="margin-top:4px">${ok.map(t => `<li><span class="y">${ic('check')}</span><span>${t}</span></li>`).join('')}${warn.map(t => `<li><span class="n">${ic('alert')}</span><span>${t}</span></li>`).join('')}</ul></details>`; }
+function askBody(k, q, ctx, ok, warn, ans) {
+  const summary = warn.length ? `<span style="color:#B45309">${ic('alert')} ${warn[0]}</span>` : `${ic('check')} ${ok.join(' · ')}`;
+  let foot;
+  if (ans && ans.kind === 'yes') foot = `<div class="done">${ic('check')}<span>You confirmed it was received. Saved as the receipt with this evidence.</span></div>`;
+  else if (ans && ans.kind === 'part') foot = `<div class="done w">${ic('alert')}<span>You received ${money(ans.amt)}${ans.note ? ` · "${esc(ans.note)}"` : ''}. AP will handle the difference.</span></div>`;
+  else if (ans && ans.kind === 'no') foot = `<div class="done w">${ic('alert')}<span>You reported a problem${ans.note ? `: "${esc(ans.note)}"` : ''}. The invoice is on hold and Billy opened a thread with Northwind.</span></div>`;
+  else if (ans && ans.kind === 'partform') foot = `<div class="cform"><label class="xs" for="pamt">How much was delivered?</label><div class="row"><span>$</span><input class="in num" id="pamt" type="number" min="0" max="12000" value="${k === 'feb' ? 12000 : 9000}" style="width:120px"></div><textarea class="in" id="pnote" placeholder="What was missing? (optional)" aria-label="What was missing"></textarea><div class="row"><button class="sbtn p" id="psave" data-k="${k}">Submit</button><button class="sbtn" data-cancel-ans="${k}">Cancel</button></div></div>`;
+  else if (ans && ans.kind === 'noform') foot = `<div class="cform"><textarea class="in" id="nnote" placeholder="What went wrong?" aria-label="What went wrong"></textarea><div class="row"><button class="sbtn p" id="nsave" data-k="${k}">Submit</button><button class="sbtn" data-cancel-ans="${k}">Cancel</button></div></div>`;
+  else foot = `<div class="acts"><button class="sbtn p" data-k="${k}" data-ans="yes">Received</button><button class="sbtn" data-k="${k}" data-ans="part">Partly</button><button class="sbtn" data-k="${k}" data-ans="no">Not received</button></div>`;
+  return `<div class="blk"><p>${q}</p><p class="ctx">${ctx}</p><p class="ctx">${summary}</p>${evDetails(ok, warn)}${foot}</div>`;
+}
+function autoBody() {
+  return `<div class="blk"><p>${PV.auto('Received by Billy')} &nbsp;<b>Northwind Analytics</b>, January. Nothing to do.</p><p class="ctx">${ic('check')} Report Jan 28 · 36 of 40 hours · same as the 2 months you confirmed · under the ${money(S.cap)} limit</p>
+    ${S.janUndo ? `<div class="done w">${ic('undo')}<span>Undone. January is back with you to confirm.</span></div>` : `<div class="acts"><button class="sbtn" id="undo">Undo</button></div><details><summary>Why was this automatic? ${ic('down')}</summary><p class="ctx">Every term had independent evidence, you confirmed this line twice before at the same amount, and it's under your company's limit. One in ${Math.round(100 / S.smp)} auto-receipts is also spot-checked by finance.</p></details>`}</div>`;
+}
+function harborBody() {
+  const h = S.harbor; let foot;
+  if (!h) foot = `<div class="acts"><button class="sbtn p" data-hb="ok">Looks right</button><button class="sbtn" data-hb="change">Change something</button></div>`;
+  else if (h.kind === 'form') foot = `<div class="cform"><textarea class="in" id="hnote" placeholder="What should change? e.g. add the brand guide as a deliverable" aria-label="What should change"></textarea><div class="row"><button class="sbtn p" id="hsave">Send</button><button class="sbtn" data-hb="cancel">Cancel</button></div></div>`;
+  else if (h.kind === 'ok') foot = `<div class="done">${ic('check')}<span>Terms accepted. I'll check these at the end of each month.</span></div>`;
+  else foot = `<div class="done">${ic('check')}<span>Updated with your change${h.note ? `: "${esc(h.note)}"` : ''}.</span></div>`;
+  return `<div class="blk"><p>Procurement created a PO for you: <b>Harbor Design Co.</b>, ${money(6500)} a month. Each month I'll check:</p><ul class="evl" style="margin:4px 0"><li><span class="w">1</span><span>Agreed design deliverables shared with you</span></li><li><span class="w">2</span><span>Amount matches the PO: ${money(6500)}</span></li></ul><details><summary>Where these came from ${ic('down')}</summary><div class="src">"${fmt('Monthly design retainer, {{$6,500 per month}}, {{deliverables agreed at the start of each month}}.')}"<div class="xs faint">Signed proposal attached to PO-20441</div></div></details>${foot}</div>`;
+}
+
+function EXT() {
+  const list = msgs(); const mail = S.medium === 'email';
+  if (!S.mail || !list.find(m => m.id === S.mail)) S.mail = (list.slice().reverse().find(m => pending(m.id)) || list[list.length - 1]).id;
+  const bar = `<div class="demobar"><b>Dana's ${mail ? 'email' : 'Slack'}</b><span class="lbl" style="color:#9CA3AF">Outside Stampli · no login · ${CLOCK[S.clock]}</span><span class="sp"></span><button data-med="chat" aria-pressed="${!mail}">Slack / Teams</button><button data-med="email" aria-pressed="${mail}">Email</button><a href="#po">Back to Stampli</a></div>`;
+  let app;
+  if (!mail) {
+    app = `<div class="chatapp"><aside class="cside"><div class="wsn">Larkspur Health</div><div class="h">Channels</div><div class="it">${ic('hash')}general</div><div class="it">${ic('hash')}revops</div><div class="it">${ic('hash')}revops-vendors</div><div class="h">Direct messages</div><div class="it">${avatar('marcus', 'sm')}Marcus Lee</div><div class="it on"><span class="bot" style="width:20px;height:20px;border-radius:4px">${ic('spark')}</span>Billy <span class="capp">APP</span></div></aside>
+      <section class="cmain"><div class="chd"><span class="bot" style="width:24px;height:24px;border-radius:5px">${ic('spark')}</span>Billy <span class="faint xs" style="font-weight:400">from Stampli</span></div><div class="cbody" id="cbody">
+      ${list.map(m => `<div class="cday">${m.day}</div><div class="cm"><span class="bot">${ic('spark')}</span><div><div class="nm">Billy<em>APP</em><span>9:00 AM</span></div>${m.body}</div></div>`).join('')}</div><div class="ccomp">Message Billy</div></section></div>`;
+  } else {
+    const cur = list.find(m => m.id === S.mail);
+    app = `<div class="mailapp ${S.mailOpen ? 'reading' : ''}"><div class="mlist"><div class="mh">${ic('inbox')} Inbox</div>${list.slice().reverse().map(m => `<button class="mi ${pending(m.id) ? 'unread' : ''}" data-mail="${m.id}" aria-selected="${m.id === S.mail}"><div class="f"><b>Billy via Stampli</b><span class="faint num">${m.date}</span></div><div class="sj">${m.subj}</div></button>`).join('')}</div>
+      <div class="mread"><button class="btn sec sm mback" id="mback">${ic('undo')}Inbox</button><div class="mhead"><h2>${cur.subj}</h2><div class="xs faint">Billy via Stampli &lt;notifications@stampli.example&gt; · to Dana Price · ${cur.date}, 9:00 AM</div></div>
+      <div class="mbody"><div class="brand"><span class="bot" style="width:24px;height:24px;border-radius:5px">${ic('spark')}</span>Billy · Stampli</div>${cur.body.replace(/class="sbtn p"/g, 'class="ebtn p"').replace(/class="sbtn"/g, 'class="ebtn"')}</div><div class="mfoot">You get this because you're the requester on this PO. Answering here is all that's needed.</div></div></div>`;
+  }
+  $('#ext').innerHTML = `<div class="extwrap">${bar}${app}</div>`;
+  const cb = $('#cbody'); if (cb) cb.scrollTop = cb.scrollHeight;
+  $$('[data-med]').forEach(b => b.onclick = () => { S.medium = b.dataset.med; S.mailOpen = false; EXT(); });
+  $$('[data-mail]').forEach(b => b.onclick = () => { S.mail = b.dataset.mail; S.mailOpen = true; EXT(); });
+  const mb = $('#mback'); if (mb) mb.onclick = () => { S.mailOpen = false; EXT(); };
+  $$('[data-ans]').forEach(b => b.onclick = () => answer(b.dataset.k, b.dataset.ans));
+  $$('[data-cancel-ans]').forEach(b => b.onclick = () => { S[b.dataset.cancelAns] = null; EXT(); });
+  $$('[data-hb]').forEach(b => b.onclick = () => { const v = b.dataset.hb; if (v === 'cancel') S.harbor = null; else if (v === 'ok') { S.harbor = { kind: 'ok' }; toast('Terms accepted for PO-20441', () => { S.harbor = null; render(); }); } else S.harbor = { kind: 'form' }; EXT(); });
+  const hs = $('#hsave'); if (hs) hs.onclick = () => { S.harbor = { kind: 'changed', note: $('#hnote').value.trim() }; toast('Change sent. Billy updated the terms.'); EXT(); };
+  const u = $('#undo'); if (u) u.onclick = () => { S.janUndo = true; toast('Auto-receipt undone', () => { S.janUndo = false; render(); }); EXT(); };
+  const ps = $('#psave'); if (ps) ps.onclick = () => { const k = ps.dataset.k; const amt = Math.max(0, Math.min(12000, Number($('#pamt').value) || 0)); S[k] = { kind: 'part', amt, note: $('#pnote').value.trim(), at: k === 'nov' ? 'Dec 1' : 'Mar 2' }; toast('Partial receipt recorded'); EXT(); };
+  const ns = $('#nsave'); if (ns) ns.onclick = () => { const k = ns.dataset.k; S[k] = { kind: 'no', note: $('#nnote').value.trim(), at: k === 'nov' ? 'Dec 1' : 'Mar 2' }; toast('Problem reported. The invoice is on hold.'); EXT(); };
+}
+const pending = id => (id === 'm0' && !S.harbor) || (id === 'm1' && !(S.nov && ['yes', 'part', 'no'].includes(S.nov.kind))) || (id === 'm4' && !(S.feb && ['yes', 'part', 'no'].includes(S.feb.kind)));
+function answer(k, a) {
+  const at = k === 'nov' ? 'Dec 1' : 'Mar 2';
+  if (a === 'yes') { S[k] = { kind: 'yes', at }; toast('Receipt recorded. AP won\'t need to ask.', () => { S[k] = null; render(); }); }
+  if (a === 'part') S[k] = { kind: 'partform' };
+  if (a === 'no') S[k] = { kind: 'noform' };
+  EXT();
+}
+
+/* ================= demo guide ================= */
 function guide() {
-  const g = $('#guide');
-  if (!S.guide) { g.innerHTML = `<button class="gpill" id="gopen">Demo guide · step ${S.step + 1} of ${STEPS.length}</button>`; $('#gopen').onclick = () => { S.guide = true; render(); }; return; }
+  const dock = S.guide && route() !== 'chat' && window.innerWidth >= 1200;
+  $('#app').classList.toggle('gdock', dock);
+  const g = dock ? $('#gslot') : $('#guide'); (dock ? $('#guide') : $('#gslot')).innerHTML = '';
+  const all = dock || S.gAll;
+  if (!S.guide) { g.innerHTML = `<button class="dpill" id="gopen">${ic('spark')}Demo guide · ${S.step + 1}/${STEPS.length}</button>`; $('#gopen').onclick = () => { S.guide = true; guide(); }; return; }
   const s = STEPS[S.step];
-  g.innerHTML = `<div class="guide" role="complementary" aria-label="Demo guide"><div class="gh"><b>Demo guide</b><button class="link small" id="gclose">Hide</button></div><div class="gb">
-    <ol class="gsteps">${STEPS.map((x, i) => `<li><button data-g="${i}" ${i === S.step ? 'aria-current="step"' : ''}><i>${i + 1}</i><span>${x.t}</span><em>${x.who ? PEOPLE[x.who][1].split(' ')[0] + (x.ch === 'c' ? ' · chat/email' : ' · Stampli') : ''}</em></button></li>`).join('')}</ol>
-    <div class="gnow">${s.ch ? `<span class="chan ${s.ch === 'c' ? 'out' : ''}" style="margin-bottom:8px">${s.ch === 'c' ? 'Outside Stampli · no login' : 'In Stampli'}</span>` : ''}<p>${s.p}</p>${s.ai ? `<span class="k">Billy</span>${s.ai[0]}<span class="k">A person</span>${s.ai[1]}` : ''}</div>
-    <div class="row" style="margin-top:12px">${S.step > 0 ? `<button class="btn sec sm" id="gprev">Back</button>` : ''}${S.step < STEPS.length - 1 ? `<button class="btn sm" id="gnext">${S.step === 0 ? 'Start' : 'Next step'}</button>` : `<button class="btn sm" id="greset">Start over</button>`}</div>
-    <div class="legend"><span class="muted small">How to read the labels</span><span>${PV.sug()} needs a person to accept</span><span>${PV.auto()} done by Billy, can be undone</span><span>${PV.hum('Confirmed by Dana')} a person's decision</span></div></div></div>`;
-  $('#gclose').onclick = () => { S.guide = false; render(); };
+  g.innerHTML = `<div class="dg" role="complementary" aria-label="Demo guide"><div class="dh"><b>Demo guide</b><span class="dots">${STEPS.map((x, i) => `<button data-g="${i}" class="${i === S.step ? 'on' : i < S.step ? 'past' : ''}" aria-label="Step ${i + 1}: ${x.t}"></button>`).join('')}</span><span class="sp"></span><button class="x" id="gclose" aria-label="Minimize guide">${ic('down')}</button></div>
+    <div class="db"><div class="st2">${S.step + 1}. ${s.t}</div><div class="wh">${s.who ? `${PEOPLE[s.who][1]}, ${PEOPLE[s.who][2]}` : 'Overview'}${s.where ? ` · ${s.where}` : ''}</div><p>${s.p}</p>${s.ai ? `<div class="ai"><span>Billy</span><div>${s.ai[0]}</div><span>A person</span><div>${s.ai[1]}</div></div>` : `<div class="lg">${PV.sug()}${PV.auto()}${PV.hum('Confirmed by Dana')}</div><p class="xs" style="color:#9CA3AF;margin:0">Billy suggests · Billy acted (always undoable) · a person decided</p>`}</div>
+    ${all ? `<ol>${STEPS.map((x, i) => `<li><button data-g="${i}" class="${i === S.step ? 'on' : ''}"><span>${i + 1}</span><span>${x.t}</span><em>${x.where ? (x.where.startsWith('In') ? 'Stampli' : 'Slack/email') : ''}</em></button></li>`).join('')}</ol>` : ''}
+    <div class="df">${dock ? '' : `<button class="all" id="gall">${S.gAll ? 'Hide steps' : 'All steps'}</button>`}<span class="sp"></span>${S.step > 0 ? `<button class="b2" id="gprev">Back</button>` : ''}${S.step < STEPS.length - 1 ? `<button class="b1" id="gnext">${S.step === 0 ? 'Start' : 'Next'}</button>` : `<button class="b1" id="greset">Start over</button>`}</div></div>`;
+  $('#gclose').onclick = () => { S.guide = false; guide(); };
+  const ga = $('#gall'); if (ga) ga.onclick = () => { S.gAll = !S.gAll; guide(); };
   $$('[data-g]').forEach(b => b.onclick = () => go(+b.dataset.g));
   const n = $('#gnext'); if (n) n.onclick = () => go(S.step + 1);
   const p = $('#gprev'); if (p) p.onclick = () => go(S.step - 1);
@@ -470,18 +665,19 @@ function guide() {
 }
 function go(i) {
   S.step = i; const s = STEPS[i];
-  const order = ['c1', 'c2', 'c3', 'c4'];
-  if (order.indexOf(s.c) > order.indexOf(S.clock)) S.clock = s.c;
+  if (ORDER.indexOf(s.c) > ORDER.indexOf(S.clock)) S.clock = s.c;
   if (i >= 2 && S.po === 'draft') { if (!S.terms) S.terms = TERMS0.map(t => ({ ...t })); S.po = 'approved'; }
   if (i === 1) S.poTab = 'overview';
-  if (i === 4 && S.nov && S.nov.kind === 'part') S.excSel = 'x0';
+  if (i === 2 || i === 5) { S.mail = null; S.medium = 'chat'; S.mailOpen = false; }
+  if (i === 4) { S.excF = 'open'; S.excSel = null; }
+  if (i === 3) S.inv = 'NW-1187';
   if (('#' + s.r) === location.hash) render(); else location.hash = '#' + s.r;
   window.scrollTo(0, 0);
 }
 
-/* simulated AI: terms appear after Billy "reads" the SOW */
 setTimeout(() => { S.terms = TERMS0.map(t => ({ ...t })); if (route() === 'po') render(); }, 1400);
 window.addEventListener('hashchange', render);
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(guide, 150); });
 render();
 }
 </script>
