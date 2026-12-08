@@ -44,12 +44,17 @@ button{cursor:pointer}
 .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--deep);flex:none}
 .demo-date{font-size:13px;color:var(--soft);white-space:nowrap}
 .page{padding:24px;max-width:1100px;width:100%}
+.chan{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;background:var(--tint);color:var(--deep)}
+.chan.out{background:#E3F4EF;color:#0B6B55}
+.app.outside{grid-template-columns:minmax(0,1fr)}
+.app.outside .side,.app.outside .search{display:none}
+.app.outside .topbar{background:#F4F1F8}
 @media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;display:flex;gap:4px;overflow-x:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}.side .grp,.logo{display:none}.side a{flex:none}.topbar{padding:0 16px}.search{display:none}.page{padding:16px}}
 </style>
 <div class="app">
   <nav class="side" id="side" aria-label="Main"></nav>
   <div class="main">
-    <header class="topbar"><div class="search">Search POs, invoices, vendors</div><span class="demo-date" id="clock"></span><div class="me" id="me"></div></header>
+    <header class="topbar"><div class="search">Search POs, invoices, vendors</div><span class="chan" id="chan"></span><span class="demo-date" id="clock"></span><div class="me" id="me"></div></header>
     <main class="page" id="page"></main>
   </div>
 </div>
@@ -138,6 +143,17 @@ textarea.in{width:100%;min-height:70px}
 
 <style>
 /* chat window (generic, unbranded) */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:7px 14px;font-size:14px;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.banner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:center;background:#E3F4EF;color:#0B5747;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.banner a{color:#0B5747;font-weight:600}
+.mailwin{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;max-width:720px}
+.mailwin .ch{background:#F1F3F7;padding:10px 16px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#3D4A63}
+.mail{padding:16px;border-top:1px solid var(--line)}
+.mail:first-of-type{border-top:0}
+.mh{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start}
+.subj{font-weight:600;color:var(--txt);margin-top:2px}
 .chatwin{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;max-width:720px}
 .chatwin .ch{background:#3B2F4A;color:#fff;padding:10px 16px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .chatwin .ch span{opacity:.8}
@@ -199,30 +215,32 @@ const TERMS0 = [
   { id: 't3', label: 'Amount matches the PO: $12,000 per month', ev: 'PO line (checked when the invoice arrives, never used as proof of work)', src: SOW[1] }];
 
 const CLOCK = { c1: 'Oct 28, 2026', c2: 'Dec 1, 2026', c3: 'Dec 5, 2026', c4: 'Mar 2, 2027' };
-const S = { clock: 'c1', step: 0, guide: window.innerWidth > 1180, po: 'draft', terms: null, drafting: false, editing: null, poTab: 'overview', nov: null, feb: null, janUndo: false, inv: 'NW-1187', exc: {}, excSel: 'x1', cap: 15000, smp: 10, samples: {} };
+const S = { clock: 'c1', step: 0, guide: window.innerWidth > 1180, po: 'draft', terms: null, drafting: false, editing: null, poTab: 'overview', nov: null, feb: null, janUndo: false, inv: 'NW-1187', exc: {}, excSel: 'x1', cap: 15000, smp: 10, samples: {}, medium: 'chat', harbor: null };
 const after = c => ['c1', 'c2', 'c3', 'c4'].indexOf(S.clock) >= ['c1', 'c2', 'c3', 'c4'].indexOf(c);
 
 /* guide steps: each sets route, clock and persona */
 const STEPS = [
-  { t: 'The problem', who: null, r: 'po', c: 'c1', p: 'Invoices for POs get held because nobody records the receipt. Requesters already have what they ordered, get asked weeks later, and for services nobody agreed what "received" means. This prototype follows one services PO from creation to payment.', ai: null },
-  { t: 'Set receipt terms on the PO', who: 'dana', r: 'po', c: 'c1', p: 'Dana raises a $12,000/month consulting PO. Billy reads the SOW and suggests what "received" will mean each month. Review the terms, edit one if you like, then submit.', ai: ['Reads the SOW, drafts terms, cites the line each one came from', 'Dana accepts or edits the terms before the PO is submitted'] },
-  { t: 'Confirm in one tap', who: 'dana', r: 'chat', c: 'c2', p: 'Dec 1, end of the service period. Billy has matched the report email and timesheet to the terms, and asks Dana one question where she already works. Try Yes, Partly or No.', ai: ['Collects evidence, picks who to ask and when', 'Dana confirms. Her answer becomes the receipt'] },
-  { t: 'Invoice matches on arrival', who: 'marcus', r: 'invoices', c: 'c3', p: 'Dec 5, the invoice arrives. The receipt has been on file for four days, so the 3-way match passes without AP chasing anyone.', ai: ['Runs the 3-way match, attaches the receipt evidence', 'Payment approval rules stay as they are today'] },
-  { t: 'Work only the exceptions', who: 'marcus', r: 'exceptions', c: 'c3', p: 'AP sees only the receipts that need a judgment: a partial delivery, a requester who left, a sample check. Each comes with the evidence and Billy\'s suggestion.', ai: ['Re-routes unanswered asks, flags mismatches, suggests a resolution', 'Marcus accepts, changes or reassigns'] },
-  { t: 'Auto-receipt, with Undo', who: 'dana', r: 'chat', c: 'c4', p: 'Three months in. January had independent evidence, two confirmed months and an amount under the cap, so Billy received it and told Dana. February went over the hours cap, so Billy asks.', ai: ['Auto-receives only low-risk lines and says so', 'Dana can undo; anything unusual still comes to her'] },
-  { t: 'Controller sets the rule', who: 'priya', r: 'settings', c: 'c4', p: 'The controller owns the auto-receipt rule: the cap and how many auto-receipts a person spot-checks. The invoice never counts as evidence.', ai: ['Applies the rule and pulls a random sample', 'Priya sets the limits and reviews the sample'] }];
+  { t: 'The problem', ch: '', who: null, r: 'po', c: 'c1', p: 'Invoices for POs get held because nobody records the receipt. Requesters already have what they ordered, get asked weeks later, and for services nobody agreed what "received" means. This prototype follows one services PO from creation to payment.', ai: null },
+  { t: 'Set receipt terms on the PO', ch: 's', who: 'dana', r: 'po', c: 'c1', p: 'Dana raises a $12,000/month consulting PO in Stampli, as she does today. Billy reads the SOW and suggests what "received" will mean each month. Review the terms, edit one if you like, then submit.', ai: ['Reads the SOW, drafts terms, cites the line each one came from', 'Dana accepts or edits the terms before the PO is submitted'] },
+  { t: 'Confirm in one tap', ch: 'c', who: 'dana', r: 'chat', c: 'c2', p: 'Dec 1, end of the service period. Billy has matched the report email and timesheet to the terms, and asks Dana one question in Slack, Teams or email. She never logs in to Stampli to receive. Try Yes, Partly or No, and switch to the email view. At the top: a PO procurement created for Dana, so Billy confirms its terms in chat too.', ai: ['Collects evidence, picks who to ask and when', 'Dana confirms. Her answer becomes the receipt'] },
+  { t: 'Invoice matches on arrival', ch: 's', who: 'marcus', r: 'invoices', c: 'c3', p: 'Dec 5, the invoice arrives. The receipt has been on file for four days, so the 3-way match passes without AP chasing anyone.', ai: ['Runs the 3-way match, attaches the receipt evidence', 'Payment approval rules stay as they are today'] },
+  { t: 'Work only the exceptions', ch: 's', who: 'marcus', r: 'exceptions', c: 'c3', p: 'AP sees only the receipts that need a judgment: a partial delivery, a requester who left, a sample check. Each comes with the evidence and Billy\'s suggestion.', ai: ['Re-routes unanswered asks, flags mismatches, suggests a resolution', 'Marcus accepts, changes or reassigns'] },
+  { t: 'Auto-receipt, with Undo', ch: 'c', who: 'dana', r: 'chat', c: 'c4', p: 'Three months in. January had independent evidence, two confirmed months and an amount under the cap, so Billy received it and told Dana. February went over the hours cap, so Billy asks.', ai: ['Auto-receives only low-risk lines and says so', 'Dana can undo; anything unusual still comes to her'] },
+  { t: 'Controller sets the rule', ch: 's', who: 'priya', r: 'settings', c: 'c4', p: 'The controller owns the auto-receipt rule: the cap and how many auto-receipts a person spot-checks. The invoice never counts as evidence.', ai: ['Applies the rule and pulls a random sample', 'Priya sets the limits and reviews the sample'] }];
 
 const ROUTES = { po: 'dana', chat: 'dana', invoices: 'marcus', exceptions: 'marcus', settings: 'priya' };
 
 function shell() {
   const r = route();
   const openExc = excRows().filter(x => !S.exc[x.id]).length;
-  const items = [['grp', 'Procurement'], ['po', 'Purchase orders'], ['grp', 'Accounts payable'], ['invoices', 'Invoices'], ['exceptions', 'Receiving exceptions', after('c3') && openExc ? openExc : 0], ['grp', 'Admin'], ['settings', 'Auto-receipt rules'], ['grp', 'Outside Stampli'], ['chat', 'Slack / Teams (Dana)']];
+  const items = [['grp', 'Procurement'], ['po', 'Purchase orders'], ['grp', 'Accounts payable'], ['invoices', 'Invoices'], ['exceptions', 'Receiving exceptions', after('c3') && openExc ? openExc : 0], ['grp', 'Admin'], ['settings', 'Auto-receipt rules'], ['grp', 'Outside Stampli'], ['chat', 'Dana\'s chat or email']];
   $('#side').innerHTML = '<div class="logo"><i></i>Larkspur Health</div>' + items.map(([k, t, n]) => k === 'grp' ? `<div class="grp">${t}</div>` : `<a href="#${k}" ${k === r ? 'aria-current="page"' : ''}>${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('');
   const p = PEOPLE[ROUTES[r]];
   $('#me').innerHTML = `<span class="av">${p[0]}</span><span><b>${p[1]}</b><br><span class="muted small">${p[2]}</span></span>`;
   $('#clock').textContent = 'Demo date: ' + CLOCK[S.clock];
   $('.app').classList.toggle('withguide', S.guide);
+  const out = r === 'chat'; $('.app').classList.toggle('outside', out);
+  const c = $('#chan'); c.className = 'chan' + (out ? ' out' : ''); c.textContent = out ? 'Outside Stampli · no login' : 'In Stampli';
 }
 const route = () => { const h = location.hash.slice(1); return ROUTES[h] ? h : 'po'; };
 
@@ -242,17 +260,23 @@ const VIEWS = {
   },
   chat() {
     const msgs = [];
-    msgs.push(`<div class="day">Monday, December 1</div>` + card('nov', 'Did Northwind deliver November?', [['y', 'Monthly report received Nov 28 <span class="muted">· email from Northwind</span>'], ['y', '38 of 40 hours logged <span class="muted">· shared timesheet</span>'], ['w', 'Amount on PO: $12,000']], S.nov));
+    msgs.push(wrap('Wednesday, October 28', 'Procurement created a PO for you. Here is what I will check each month.', harborCard(), S.harbor && S.harbor.kind !== 'form'));
+    msgs.push(wrap('Monday, December 1', 'Did Northwind deliver November?', card('nov', 'Did Northwind deliver November?', [['y', 'Monthly report received Nov 28 <span class="muted">· email from Northwind</span>'], ['y', '38 of 40 hours logged <span class="muted">· shared timesheet</span>'], ['w', 'Amount on PO: $12,000']], S.nov)));
     if (after('c4')) {
-      msgs.push(`<div class="day">Monday, January 5</div>` + card(null, 'Did Northwind deliver December?', [['y', 'Monthly report received Dec 28'], ['y', '37 of 40 hours logged']], { kind: 'yes', at: 'Jan 5' }));
-      msgs.push(`<div class="day">Monday, February 2</div><div class="msg"><span class="bot">B</span><div><div class="who">Billy <small>Stampli · 9:00 AM</small></div><div class="att done"><div class="row" style="margin-bottom:6px">${PV.auto()}</div><div class="q">January for Northwind is received. Nothing to do.</div>
+      msgs.push(wrap('Monday, January 5', 'Did Northwind deliver December?', card(null, 'Did Northwind deliver December?', [['y', 'Monthly report received Dec 28'], ['y', '37 of 40 hours logged']], { kind: 'yes', at: 'Jan 5' })));
+      msgs.push(wrap('Monday, February 2', 'January for Northwind is received', `<div class="att done"><div class="row" style="margin-bottom:6px">${PV.auto()}</div><div class="q">January for Northwind is received. Nothing to do.</div>
         <ul class="ev"><li><span class="y">✓</span><span>Report received Jan 28, 36 of 40 hours logged</span></li><li><span class="y">✓</span><span>Same amount as November and December, both confirmed by you</span></li><li><span class="y">✓</span><span>${money(12000)} is under your company's ${money(S.cap)} auto-receipt limit</span></li></ul>
-        ${S.janUndo ? `<div class="reply w">Undone. January is back with you to confirm.</div>` : `<div class="row" style="margin-top:8px"><button class="btn sec sm" id="undo">Undo</button><details><summary>Why was this automatic?</summary><p class="small muted" style="margin:6px 0 0">Independent evidence for every term, two confirmed months on this PO line, and an amount under the limit. One in ${Math.round(100 / S.smp)} auto-receipts is also spot-checked by finance.</p></details></div>`}</div></div></div>`);
-      msgs.push(`<div class="day">Monday, March 2</div>` + card('feb', 'Northwind logged 52 hours in February. Did they deliver?', [['y', 'Monthly report received Feb 27'], ['n', '52 of 40 hours logged. No written approval for the extra 12 hours found.'], ['w', 'Amount on PO: $12,000']], S.feb));
+        ${S.janUndo ? `<div class="reply w">Undone. January is back with you to confirm.</div>` : `<div class="row" style="margin-top:8px"><button class="btn sec sm" id="undo">Undo</button><details><summary>Why was this automatic?</summary><p class="small muted" style="margin:6px 0 0">Independent evidence for every term, two confirmed months on this PO line, and an amount under the limit. One in ${Math.round(100 / S.smp)} auto-receipts is also spot-checked by finance.</p></details></div>`}</div>`));
+      msgs.push(wrap('Monday, March 2', 'Northwind logged 52 hours in February', card('feb', 'Northwind logged 52 hours in February. Did they deliver?', [['y', 'Monthly report received Feb 27'], ['n', '52 of 40 hours logged. No written approval for the extra 12 hours found.'], ['w', 'Amount on PO: $12,000']], S.feb)));
     }
-    $('#page').innerHTML = `<div class="crumb">Outside Stampli · Dana's work chat</div><div class="head"><div class="l"><h1>Direct message from Billy</h1></div><span class="muted small">Same card goes by email to people who don't use chat</span></div>
-      <div class="chatwin"><div class="ch"><b># Billy (Stampli)</b><span>Slack / Teams</span></div><div class="thread">${msgs.join('')}</div></div>`;
+    const mail = S.medium === 'email';
+    $('#page').innerHTML = `<div class="banner"><span>Dana never opens Stampli to receive. Billy asks here, and her answer becomes the receipt.</span><a href="#po">Back to Stampli</a></div>
+      <div class="head"><div class="l"><h1>${mail ? 'Dana\'s email' : 'Dana\'s work chat'}</h1></div><div class="seg" role="group" aria-label="Channel"><button data-med="chat" aria-pressed="${!mail}">Slack / Teams</button><button data-med="email" aria-pressed="${mail}">Email</button></div></div>
+      ${mail ? `<div class="mailwin"><div class="ch"><b>Inbox</b><span>dana.price@larkspur.example</span></div>${msgs.slice().reverse().join('')}</div>` : `<div class="chatwin"><div class="ch"><b># Billy (Stampli)</b><span>Direct message</span></div><div class="thread">${msgs.join('')}</div></div>`}`;
+    $$('[data-med]').forEach(b => b.onclick = () => { S.medium = b.dataset.med; VIEWS.chat(); });
     $$('[data-ans]').forEach(b => b.onclick = () => answer(b.dataset.k, b.dataset.ans));
+    $$('[data-hb]').forEach(b => b.onclick = () => { S.harbor = b.dataset.hb === 'ok' ? { kind: 'ok' } : { kind: 'form' }; if (b.dataset.hb === 'ok') toast('Receipt terms accepted for PO-20441'); VIEWS.chat(); });
+    const hs = $('#hsave'); if (hs) hs.onclick = () => { S.harbor = { kind: 'changed', note: $('#hnote').value.trim() }; toast('Change sent. Billy updated the terms.'); VIEWS.chat(); };
     const u = $('#undo'); if (u) u.onclick = () => { S.janUndo = true; toast('Auto-receipt undone. January is back with Dana.'); render(); };
     const ps = $('#psave'); if (ps) ps.onclick = () => { const k = ps.dataset.k; const amt = Number($('#pamt').value) || 0; const note = $('#pnote').value.trim(); S[k] = { kind: 'part', amt, note, at: k === 'nov' ? 'Dec 1' : 'Mar 2' }; toast('Partial receipt recorded'); render(); };
     const ns = $('#nsave'); if (ns) ns.onclick = () => { const k = ns.dataset.k; S[k] = { kind: 'no', note: $('#nnote').value.trim(), at: k === 'nov' ? 'Dec 1' : 'Mar 2' }; toast('Issue logged on the PO. Invoice will be held.'); render(); };
@@ -361,7 +385,21 @@ function card(k, q, ev, ans) {
   else if (ans && ans.kind === 'noform') foot = `<div class="row" style="margin-top:8px"><textarea class="in" id="nnote" placeholder="What went wrong?" aria-label="What went wrong"></textarea><button class="btn sm" id="nsave" data-k="${k}">Send</button></div>`;
   else foot = `<div class="row" style="margin-top:10px"><button class="btn sm" data-k="${k}" data-ans="yes">Yes, received</button><button class="btn sec sm" data-k="${k}" data-ans="part">Partly</button><button class="btn sec sm" data-k="${k}" data-ans="no">No, there's a problem</button></div>`;
   const done = ans && ['yes', 'part', 'no'].includes(ans.kind);
-  return `<div class="msg"><span class="bot">B</span><div><div class="who">Billy <small>Stampli · 9:00 AM</small></div><div class="att ${done ? 'done' : ''}"><div class="q">${q}</div>${evh}<details><summary class="small">See the receipt terms</summary><p class="small muted" style="margin:6px 0 0">${(S.terms || TERMS0).map(t => esc(t.label)).join(' · ')}</p></details>${foot}</div></div></div>`;
+  return `<div class="att ${done ? 'done' : ''}"><div class="q">${q}</div>${evh}<details><summary class="small">See the receipt terms</summary><p class="small muted" style="margin:6px 0 0">${(S.terms || TERMS0).map(t => esc(t.label)).join(' · ')}</p></details>${foot}</div>`;
+}
+function wrap(day, subj, att) {
+  if (S.medium === 'email') return `<div class="mail"><div class="mh"><span class="bot">B</span><div><b>Billy</b> <span class="muted small">via Stampli · ${day}, 9:00 AM</span><div class="subj">${subj}</div>${att}</div></div></div>`;
+  return `<div class="day">${day}</div><div class="msg"><span class="bot">B</span><div><div class="who">Billy <small>Stampli · 9:00 AM</small></div>${att}</div></div>`;
+}
+function harborCard() {
+  const h = S.harbor; const terms = ['Agreed monthly design deliverables shared with you', 'Amount matches the PO: $6,500 per month'];
+  let foot;
+  if (!h) foot = `<div class="row" style="margin-top:10px"><button class="btn sm" data-hb="ok">Looks right</button><button class="btn sec sm" data-hb="change">Change a term</button></div>`;
+  else if (h.kind === 'form') foot = `<div class="row" style="margin-top:8px"><textarea class="in" id="hnote" placeholder="What should change? e.g. add the brand guide as a deliverable" aria-label="What should change"></textarea><button class="btn sm" id="hsave">Send</button></div>`;
+  else if (h.kind === 'ok') foot = `<div class="reply">✓ You accepted these terms. Billy will ask you at the end of each month.</div>`;
+  else foot = `<div class="reply">✓ Billy updated the terms with your change${h.note ? `: "${esc(h.note)}"` : ''}.</div>`;
+  return `<div class="att ${h && h.kind !== 'form' ? 'done' : ''}"><div class="row" style="margin-bottom:6px">${h && h.kind !== 'form' ? PV.hum('Accepted by Dana') : PV.sug()}</div><div class="q">Procurement created PO-20441 for you: Harbor Design Co., ${money(6500)} a month.</div><p class="small muted" style="margin:0 0 6px">You didn't raise this one in Stampli, so here's what I'll check each month before it's received:</p>
+    <ul class="ev">${terms.map(t => `<li><span class="w">·</span><span>${t}</span></li>`).join('')}</ul><details><summary class="small">Where did these come from?</summary><p class="small muted" style="margin:6px 0 0">From the signed proposal attached to the PO: "Monthly design retainer, $6,500 per month, deliverables agreed at the start of each month."</p></details>${foot}</div>`;
 }
 function answer(k, a) {
   const at = k === 'nov' ? 'Dec 1' : 'Mar 2';
@@ -409,8 +447,8 @@ function guide() {
   if (!S.guide) { g.innerHTML = `<button class="gpill" id="gopen">Demo guide · step ${S.step + 1} of ${STEPS.length}</button>`; $('#gopen').onclick = () => { S.guide = true; render(); }; return; }
   const s = STEPS[S.step];
   g.innerHTML = `<div class="guide" role="complementary" aria-label="Demo guide"><div class="gh"><b>Demo guide</b><button class="link small" id="gclose">Hide</button></div><div class="gb">
-    <ol class="gsteps">${STEPS.map((x, i) => `<li><button data-g="${i}" ${i === S.step ? 'aria-current="step"' : ''}><i>${i + 1}</i><span>${x.t}</span><em>${x.who ? PEOPLE[x.who][1].split(' ')[0] : ''}</em></button></li>`).join('')}</ol>
-    <div class="gnow"><p>${s.p}</p>${s.ai ? `<span class="k">Billy</span>${s.ai[0]}<span class="k">A person</span>${s.ai[1]}` : ''}</div>
+    <ol class="gsteps">${STEPS.map((x, i) => `<li><button data-g="${i}" ${i === S.step ? 'aria-current="step"' : ''}><i>${i + 1}</i><span>${x.t}</span><em>${x.who ? PEOPLE[x.who][1].split(' ')[0] + (x.ch === 'c' ? ' · chat/email' : ' · Stampli') : ''}</em></button></li>`).join('')}</ol>
+    <div class="gnow">${s.ch ? `<span class="chan ${s.ch === 'c' ? 'out' : ''}" style="margin-bottom:8px">${s.ch === 'c' ? 'Outside Stampli · no login' : 'In Stampli'}</span>` : ''}<p>${s.p}</p>${s.ai ? `<span class="k">Billy</span>${s.ai[0]}<span class="k">A person</span>${s.ai[1]}` : ''}</div>
     <div class="row" style="margin-top:12px">${S.step > 0 ? `<button class="btn sec sm" id="gprev">Back</button>` : ''}${S.step < STEPS.length - 1 ? `<button class="btn sm" id="gnext">${S.step === 0 ? 'Start' : 'Next step'}</button>` : `<button class="btn sm" id="greset">Start over</button>`}</div>
     <div class="legend"><span class="muted small">How to read the labels</span><span>${PV.sug()} needs a person to accept</span><span>${PV.auto()} done by Billy, can be undone</span><span>${PV.hum('Confirmed by Dana')} a person's decision</span></div></div></div>`;
   $('#gclose').onclick = () => { S.guide = false; render(); };
