@@ -78,7 +78,7 @@ h2{font-size:14px;font-weight:600;margin:0}
 .meta b{color:var(--tx);font-weight:500}
 .panel{background:var(--sf);border:1px solid var(--ln);border-radius:8px}
 .panel+.panel{margin-top:16px}
-.phd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ln);min-height:48px}
+.phd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ln);min-height:48px}
 .pbd{padding:16px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:6px;padding:0 14px;height:34px;background:var(--bl);color:#fff;font-weight:500;font-size:13px;white-space:nowrap;transition:background .12s,border-color .12s}
 .btn:hover{background:var(--bld)}
@@ -366,16 +366,16 @@ const S = { clock: 'c1', step: 0, guide: window.innerWidth >= 1200, gAll: false,
 const after = c => ORDER.indexOf(S.clock) >= ORDER.indexOf(c);
 
 const STEPS = [
-  { t: 'The problem', where: '', who: null, r: 'po', c: 'c1', p: 'Invoices on POs get held because nobody records the receipt. The requester already has what they ordered, gets chased weeks later, and for services nobody agreed what "received" means. Follow one $12,000/month consulting PO from creation to payment.' },
-  { t: 'Receipt terms on the PO', where: 'In Stampli', who: 'dana', r: 'po', c: 'c1', p: 'Dana raises the PO in Stampli, as she does today. Billy reads the SOW and drafts what "received" means each month. Open a source, edit a term if you like, then submit.', ai: ['Reads the SOW, drafts terms, cites each source line', 'Dana accepts or edits the terms when she submits'] },
+  { t: 'The problem', where: '', who: null, r: 'request', c: 'c1', p: 'Invoices on POs get held because nobody records the receipt. The requester already has what they ordered, gets chased weeks later, and for services nobody agreed what "received" means. Follow one $12,000/month consulting engagement from purchase request to payment.' },
+  { t: 'Receipt terms on the request', where: 'In Stampli', who: 'dana', r: 'request', c: 'c1', p: 'Dana submits a purchase request in Stampli, as she does today. Billy reads the attached SOW and drafts what "received" will mean each month. Open a source, edit a term if you like, then submit. Omar approves, and PO-20418 is issued with the same terms.', ai: ['Reads the SOW, drafts terms, cites each source line; copies them to the PO', 'Dana accepts the terms with her request; the approver sees them before approving'] },
   { t: 'Confirm in one tap', where: 'Outside Stampli · no login', who: 'dana', r: 'chat', c: 'c2', p: 'Dec 1, end of the service period. Dana never opens Stampli to receive: Billy asks her in Slack or Teams, or by email. Answer Received, Partly or Not received, and try the email view. The first message shows a PO procurement created for her, so its terms are confirmed here too.', ai: ['Matches evidence to the terms, picks who to ask and when', 'Dana answers. Her answer becomes the receipt'] },
   { t: 'Invoice matches on arrival', where: 'In Stampli', who: 'marcus', r: 'invoices', c: 'c3', p: 'Dec 5, the invoice arrives. If Dana confirmed, the receipt has been on file for four days and the 3-way match passes with no chasing. If she answered Partly or No, the invoice tells Marcus exactly why.', ai: ['Runs the 3-way match with the receipt evidence attached', 'Payment approvals stay as they are today'] },
   { t: 'Work only the exceptions', where: 'In Stampli', who: 'marcus', r: 'exceptions', c: 'c3', p: 'AP sees only receipts that need a judgment: a partial delivery, a requester who left, a spot check. Each shows what happened, the evidence, and what Billy recommends.', ai: ['Re-routes unanswered asks, flags mismatches, recommends', 'Marcus accepts, reassigns, or undoes'] },
   { t: 'Auto-receipt, with Undo', where: 'Outside Stampli · no login', who: 'dana', r: 'chat', c: 'c4', p: 'Three months in. January had independent evidence, two confirmed months and an amount under the limit, so Billy received it and told Dana, with Undo. February went over the hours cap, so it comes back to her.', ai: ['Auto-receives only low-risk lines and says why', 'Dana can undo; anything unusual still comes to her'] },
   { t: 'Controller governs the policy', where: 'In Stampli', who: 'priya', r: 'settings', c: 'c4', p: 'Priya owns automation. Two safeguards can never be turned off; she sets the limit and how many auto-receipts get spot-checked, and reviews this month\'s sample.', ai: ['Applies the policy and pulls a random sample', 'Priya sets limits and reviews the sample'] }];
 
-const ROUTES = { po: 'dana', chat: 'dana', invoices: 'marcus', exceptions: 'marcus', settings: 'priya' };
-const route = () => { const h = location.hash.slice(1); return ROUTES[h] ? h : 'po'; };
+const ROUTES = { request: 'dana', po: 'dana', chat: 'dana', invoices: 'marcus', exceptions: 'marcus', settings: 'priya' };
+const route = () => { const h = location.hash.slice(1); return ROUTES[h] ? h : 'request'; };
 
 function shell() {
   const r = route(); const ext = r === 'chat';
@@ -384,11 +384,11 @@ function shell() {
   const openExc = after('c3') ? excRows().filter(x => !S.exc[x.id]).length : 0;
   const nav = (k, t, i, n) => `<a class="nav" href="#${k}" ${k === r ? 'aria-current="page"' : ''}>${ic(i)}<span>${t}</span>${n ? `<span class="ct">${n}</span>` : ''}</a>`;
   $('#side').innerHTML = `<div class="ws"><i>LH</i><div><b>Larkspur Health</b><span>Stampli</span></div></div>
-    <div class="grp">Procurement</div>${nav('po', 'Purchase orders', 'po')}
+    <div class="grp">Procurement</div>${nav('request', 'Purchase requests', 'file')}${nav('po', 'Purchase orders', 'po')}
     <div class="grp">Accounts payable</div>${nav('invoices', 'Invoices', 'inv')}${nav('exceptions', 'Receiving exceptions', 'alert', openExc)}
     <div class="grp">Settings</div>${nav('settings', 'Auto-receipt policy', 'shield')}
     <div class="grp">Demo</div><a class="nav ext" href="#chat">${ic('msg')}<span>Dana's Slack or email</span></a>`;
-  const crumbs = { po: ['Purchase orders', 'PO-20418'], invoices: ['Accounts payable', 'Invoices'], exceptions: ['Accounts payable', 'Receiving exceptions'], settings: ['Settings', 'Auto-receipt policy'] }[r];
+  const crumbs = { request: ['Purchase requests', 'PR-1042'], po: ['Purchase orders', S.po === 'approved' ? 'PO-20418' : 'Not issued yet'], invoices: ['Accounts payable', 'Invoices'], exceptions: ['Accounts payable', 'Receiving exceptions'], settings: ['Settings', 'Auto-receipt policy'] }[r];
   $('#crumbs').innerHTML = `<span>${crumbs[0]}</span><span>/</span><b>${crumbs[1]}</b>`;
   const p = ROUTES[r];
   $('#who').innerHTML = `<span class="faint xs num">${CLOCK[S.clock]}</span>${avatar(p)}<span><b style="font-weight:500">${PEOPLE[p][1]}</b> <span class="faint">· ${PEOPLE[p][2]}</span></span>`;
@@ -398,15 +398,27 @@ function render() { shell(); const r = route(); if (r === 'chat') { $('#page').i
 
 /* ================= PO ================= */
 const VIEWS = {
+  request() {
+    const st = S.po; const pill = st === 'draft' ? '<span class="st">Draft</span>' : st === 'pending' ? '<span class="st bl">Pending approval</span>' : '<span class="st ok">Approved</span>';
+    $('#page').innerHTML = `<div class="ph"><div><div class="t"><h1>Northwind Analytics retainer</h1>${pill}</div>
+      <div class="meta"><span>PR-1042</span><span>Requested by <b>Dana Price</b></span><span>RevOps</span><span>Nov 2026 – Apr 2027</span><span>Total <b class="num">${money(72000)}</b></span></div></div>
+      <div class="row">${st === 'draft' ? `<button class="btn" id="submit" ${S.terms ? '' : 'disabled'}>Submit request</button>` : st === 'pending' ? `<span class="faint small">${ic('clock')} Waiting for Omar Haddad, Finance</span>` : `<a class="btn sec" href="#po">${ic('po')}Open PO-20418</a>`}</div></div>
+      ${st === 'approved' ? `<div class="verdict ok fade" style="margin-bottom:16px">${ic('check')}<div><b>Approved by Omar Haddad, Finance · Oct 28</b>PO-20418 was issued to Northwind Analytics with these receipt terms on its line.</div></div>` : ''}
+      <div class="split fade"><div>
+        <div class="panel"><div class="phd"><h2>Request</h2></div><div class="pbd"><dl class="dl"><div><dt>What you need</dt><dd>Monthly RevOps analytics retainer</dd></div><div><dt>Vendor</dt><dd>Northwind Analytics</dd></div><div><dt>Business reason</dt><dd>Pipeline and forecast reporting for FY27 planning</dd></div><div><dt>Cost center</dt><dd>RevOps</dd></div><div><dt>Service period</dt><dd>Monthly, Nov 2026 – Apr 2027</dd></div><div><dt>Amount</dt><dd class="num">${money(12000)} × 6 months</dd></div></dl></div></div>
+        ${docsPanel()}
+      </div><div class="panel" id="terms"></div></div>`;
+    const sb = $('#submit'); if (sb) sb.onclick = () => { S.po = 'pending'; S.editing = null; render(); setTimeout(() => { S.po = 'approved'; toast('Approved by Omar Haddad. PO-20418 issued with your receipt terms.'); render(); }, 1300); };
+    terms();
+  },
   po() {
-    const draft = S.po === 'draft';
-    $('#page').innerHTML = `<div class="ph"><div><div class="t"><h1>Northwind Analytics</h1>${draft ? '<span class="st">Draft</span>' : '<span class="st ok">Approved</span>'}</div>
-      <div class="meta"><span>PO-20418</span><span>Requester <b>Dana Price</b></span><span>RevOps</span><span>Nov 2026 – Apr 2027</span><span>Total <b class="num">${money(72000)}</b></span></div></div>
-      <div class="row">${draft ? `<button class="btn" id="submit" ${S.terms ? '' : 'disabled'}>Submit for approval</button>` : `<span class="faint small">Approved by Omar Haddad, Finance · Oct 28</span>`}</div></div>
+    if (S.po !== 'approved') { $('#page').innerHTML = `<div class="ph"><div><h1>Purchase orders</h1></div></div><div class="panel"><div class="empty" style="padding:40px 16px">${ic('po')}<p style="margin:8px 0 12px">No PO yet for this engagement. PO-20418 is issued when request PR-1042 is approved.</p><a class="btn sec" href="#request">Open PR-1042</a></div></div>`; return; }
+    $('#page').innerHTML = `<div class="ph"><div><div class="t"><h1>Northwind Analytics</h1><span class="st ok">Issued</span></div>
+      <div class="meta"><span>PO-20418</span><span>From request <a href="#request">PR-1042</a></span><span>Requester <b>Dana Price</b></span><span>Nov 2026 – Apr 2027</span><span>Total <b class="num">${money(72000)}</b></span></div></div>
+      <div class="row"><span class="faint small">Approved by Omar Haddad, Finance · Oct 28</span></div></div>
       <div class="tabs" role="tablist">${[['overview', 'Overview'], ['receiving', 'Receiving'], ['activity', 'Activity']].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${S.poTab === k}">${t}</button>`).join('')}</div>
       <div id="tb" class="fade"></div>`;
     $$('[data-tab]').forEach(b => b.onclick = () => { S.poTab = b.dataset.tab; VIEWS.po(); });
-    const sb = $('#submit'); if (sb) sb.onclick = () => { S.po = 'approved'; S.editing = null; toast('PO-20418 submitted and approved with its receipt terms'); render(); };
     ({ overview: poOverview, receiving: poReceiving, activity: poActivity })[S.poTab]();
   },
 
@@ -473,13 +485,16 @@ const VIEWS = {
     $$('[data-sm]').forEach(b => b.onclick = () => { const i = b.dataset.sm; S.samples[i] = b.dataset.v; toast(b.dataset.v === 'ok' ? 'Spot check passed' : 'Flagged. The receipt goes back to the requester.', () => { delete S.samples[i]; VIEWS.settings(); }); VIEWS.settings(); });
   } };
 
+function docsPanel() {
+  return `<div class="panel"><div class="phd"><h2>Documents</h2></div><div class="file"><span class="fi">${ic('file')}</span><div style="flex:1"><b style="font-weight:500">Northwind_SOW_2026.pdf</b><div class="xs faint">Statement of work · 2 pages · added by Dana Price</div></div>${S.terms ? PV.sug('6 key terms extracted') : '<span class="xs faint">Reading…</span>'}</div>
+      ${S.terms ? `<table class="ext"><tbody>${FACTS.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>
+      <div class="foot"><details><summary>Show source text ${ic('down')}</summary><div style="margin-top:8px;color:var(--tx)">${SOW.map(l => `<p style="margin:4px 0;line-height:1.7">${fmt(l)}</p>`).join('')}</div><div class="xs faint" style="margin-top:6px">Highlighted: the values Billy extracted</div></details></div>` : `<div class="pbd" style="padding-top:0"><div class="skel"></div><div class="skel" style="width:70%"></div></div>`}</div>`;
+}
 function poOverview() {
   $('#tb').innerHTML = `<div class="split"><div>
-    <div class="panel"><div class="phd"><h2>Details</h2></div><div class="pbd"><dl class="dl"><div><dt>Vendor</dt><dd>Northwind Analytics</dd></div><div><dt>Requester</dt><dd>Dana Price</dd></div><div><dt>Cost center</dt><dd>RevOps</dd></div><div><dt>Service period</dt><dd>Monthly, Nov 2026 – Apr 2027</dd></div><div><dt>Payment terms</dt><dd>Net 30</dd></div><div><dt>Approver</dt><dd>Omar Haddad</dd></div></dl></div></div>
-    <div class="panel scroll"><div class="phd"><h2>Line items</h2></div><table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Total</th></tr></thead><tbody><tr><td>RevOps analytics retainer · monthly</td><td class="r num">6</td><td class="r num">${money(12000)}</td><td class="r num">${money(72000)}</td></tr></tbody></table></div>
-    <div class="panel"><div class="phd"><h2>Documents</h2></div><div class="file"><span class="fi">${ic('file')}</span><div style="flex:1"><b style="font-weight:500">Northwind_SOW_2026.pdf</b><div class="xs faint">Statement of work · 2 pages · added by Dana Price</div></div>${S.terms ? PV.sug('6 key terms extracted') : '<span class="xs faint">Reading…</span>'}</div>
-      ${S.terms ? `<table class="ext"><tbody>${FACTS.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>
-      <div class="foot"><details><summary>Show source text ${ic('down')}</summary><div style="margin-top:8px;color:var(--tx)">${SOW.map(l => `<p style="margin:4px 0;line-height:1.7">${fmt(l)}</p>`).join('')}</div><div class="xs faint" style="margin-top:6px">Highlighted: the values Billy extracted</div></details></div>` : `<div class="pbd" style="padding-top:0"><div class="skel"></div><div class="skel" style="width:70%"></div></div>`}</div>
+    <div class="panel"><div class="phd"><h2>Details</h2></div><div class="pbd"><dl class="dl"><div><dt>Vendor</dt><dd>Northwind Analytics</dd></div><div><dt>Requester</dt><dd>Dana Price</dd></div><div><dt>Created from</dt><dd><a href="#request">PR-1042</a></dd></div><div><dt>Cost center</dt><dd>RevOps</dd></div><div><dt>Service period</dt><dd>Monthly, Nov 2026 – Apr 2027</dd></div><div><dt>Payment terms</dt><dd>Net 30</dd></div></dl></div></div>
+    <div class="panel scroll"><div class="phd"><h2>Line items</h2></div><table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Total</th></tr></thead><tbody><tr><td>RevOps analytics retainer · monthly<div class="xs faint">3 receipt terms</div></td><td class="r num">6</td><td class="r num">${money(12000)}</td><td class="r num">${money(72000)}</td></tr></tbody></table></div>
+    ${docsPanel()}
   </div><div class="panel" id="terms"></div></div>`;
   terms();
 }
@@ -487,13 +502,13 @@ function poOverview() {
 function terms() {
   const b = $('#terms'); if (!b) return;
   if (!S.terms) { b.innerHTML = `<div class="phd"><h2>Receipt terms</h2><span class="xs faint">Billy is reading the SOW…</span></div><div class="pbd"><div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:60%"></div><div class="skel" style="width:75%"></div></div>`; return; }
-  const ro = S.po !== 'draft';
-  b.innerHTML = `<div class="phd"><div><h2>Receipt terms</h2><div class="xs faint">What counts as received, each month</div></div>${ro ? PV.hum('Accepted by Dana') : PV.sug()}</div>
+  const ro = S.po !== 'draft'; const onPO = route() === 'po';
+  b.innerHTML = `<div class="phd"><div><h2>Receipt terms</h2><div class="xs faint">${onPO ? 'Carried over from PR-1042 · applied to each month' : 'What counts as received, each month'}</div></div>${!ro ? PV.sug() : S.po === 'approved' ? PV.hum('Approved') : PV.hum('Accepted by Dana')}</div>
     ${S.terms.map((t, i) => `<div class="term"><span class="tn">${i + 1}</span><div>${S.editing === t.id ? `<input class="in" id="ed" value="${esc(t.label)}" aria-label="Edit term">` : `<div class="lb">${esc(t.label)}</div>`}
       <div class="ev">${ic(t.evi)}<span>${esc(t.ev)}</span></div>
       <details><summary class="xs">Source ${ic('down')}</summary><div class="src">"${fmt(t.src)}"<div class="xs faint" style="margin-top:2px">Northwind_SOW_2026.pdf</div></div></details></div>
       <div class="acts">${ro ? '' : S.editing === t.id ? `<button class="btn sm" data-save="${t.id}">Save</button><button class="btn ghost sm" data-cancel>Cancel</button>` : `<button class="btn ghost sm" data-edit="${t.id}" aria-label="Edit term ${i + 1}">${ic('edit')}</button><button class="btn ghost sm" data-rm="${t.id}" aria-label="Remove term ${i + 1}">${ic('trash')}</button>`}</div></div>`).join('')}
-    <div class="foot"><div class="row" style="justify-content:space-between"><span>${ic('user')} Confirms each month: <b style="color:var(--tx);font-weight:500">Dana Price</b> · backup Leo Martin</span></div><div style="margin-top:4px">${ic('msg')} Asked in Slack, Teams or email at the end of each month. No login needed.</div>${ro ? '' : `<div class="xs faint" style="margin-top:6px">Submitting the PO accepts these terms. You can change them later.</div>`}</div>`;
+    <div class="foot"><div class="row" style="justify-content:space-between"><span>${ic('user')} Confirms each month: <b style="color:var(--tx);font-weight:500">Dana Price</b> · backup Leo Martin</span></div><div style="margin-top:4px">${ic('msg')} Asked in Slack, Teams or email at the end of each month. No login needed.</div>${S.po === 'approved' ? `<div style="margin-top:4px">${ic('check')} Accepted by Dana Price and approved by Omar Haddad with PR-1042 · Oct 28</div>` : ''}${ro ? '' : `<div class="xs faint" style="margin-top:6px">Submitting the request accepts these terms. Your approver sees them too, and they're copied to the PO.</div>`}</div>`;
   $$('[data-edit]').forEach(x => x.onclick = () => { S.editing = x.dataset.edit; terms(); const i = $('#ed'); if (i) { i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter') $(`[data-save]`).click(); if (e.key === 'Escape') { S.editing = null; terms(); } }; } });
   $$('[data-cancel]').forEach(x => x.onclick = () => { S.editing = null; terms(); });
   $$('[data-save]').forEach(x => x.onclick = () => { const t = S.terms.find(y => y.id === x.dataset.save); const old = t.label; const v = $('#ed').value.trim(); if (v && v !== old) { t.label = v; t.edited = true; toast('Term updated', () => { t.label = old; terms(); }); } S.editing = null; terms(); });
@@ -511,9 +526,9 @@ function poReceiving() {
 }
 
 function poActivity() {
-  const a = [['Oct 28', 'Dana Price', 'attached Northwind_SOW_2026.pdf'], ['Oct 28', 'Billy', 'suggested 3 receipt terms from the SOW']];
+  const a = [['Oct 28', 'Dana Price', 'created request PR-1042 and attached Northwind_SOW_2026.pdf'], ['Oct 28', 'Billy', 'suggested 3 receipt terms from the SOW']];
   if (S.terms && S.terms.some(t => t.edited)) a.push(['Oct 28', 'Dana Price', 'edited a receipt term']);
-  if (S.po !== 'draft') a.push(['Oct 28', 'Dana Price', 'submitted the PO with receipt terms; approved by Omar Haddad']);
+  a.push(['Oct 28', 'Dana Price', 'submitted PR-1042 with its receipt terms'], ['Oct 28', 'Omar Haddad', 'approved PR-1042, including the receipt terms'], ['Oct 28', 'Stampli', 'issued PO-20418 to Northwind; receipt terms copied to the PO line']);
   if (after('c2')) a.push(['Nov 28', 'Billy', 'matched a report email from Northwind to term 1'], ['Nov 30', 'Billy', 'matched the timesheet (38 of 40 hours) to term 2'], ['Dec 1', 'Billy', 'asked Dana Price to confirm November in Slack']);
   if (S.nov && ['yes', 'part', 'no'].includes(S.nov.kind)) a.push([S.nov.at, 'Dana Price', `answered: ${outcomeLabel(S.nov)[0].toLowerCase()}`]);
   if (after('c3')) a.push(['Dec 5', 'Billy', `received invoice NW-1187: ${novOutcome().st.toLowerCase()}`]);
@@ -661,12 +676,12 @@ function guide() {
   $$('[data-g]').forEach(b => b.onclick = () => go(+b.dataset.g));
   const n = $('#gnext'); if (n) n.onclick = () => go(S.step + 1);
   const p = $('#gprev'); if (p) p.onclick = () => go(S.step - 1);
-  const r = $('#greset'); if (r) r.onclick = () => { location.hash = '#po'; location.reload(); };
+  const r = $('#greset'); if (r) r.onclick = () => { location.hash = '#request'; location.reload(); };
 }
 function go(i) {
   S.step = i; const s = STEPS[i];
   if (ORDER.indexOf(s.c) > ORDER.indexOf(S.clock)) S.clock = s.c;
-  if (i >= 2 && S.po === 'draft') { if (!S.terms) S.terms = TERMS0.map(t => ({ ...t })); S.po = 'approved'; }
+  if (i >= 2 && S.po !== 'approved') { if (!S.terms) S.terms = TERMS0.map(t => ({ ...t })); S.po = 'approved'; S.editing = null; }
   if (i === 1) S.poTab = 'overview';
   if (i === 2 || i === 5) { S.mail = null; S.medium = 'chat'; S.mailOpen = false; }
   if (i === 4) { S.excF = 'open'; S.excSel = null; }
@@ -675,7 +690,7 @@ function go(i) {
   window.scrollTo(0, 0);
 }
 
-setTimeout(() => { S.terms = TERMS0.map(t => ({ ...t })); if (route() === 'po') render(); }, 1400);
+setTimeout(() => { if (!S.terms) S.terms = TERMS0.map(t => ({ ...t })); if (route() === 'request') render(); }, 1400);
 window.addEventListener('hashchange', render);
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(guide, 150); });
 render();
