@@ -227,9 +227,9 @@ input.in:focus,textarea.in:focus{outline:0;border-color:var(--bl);box-shadow:0 0
 .xi.res .v{color:var(--tx2)}
 .xi .v{font-weight:600}
 .xi .d{grid-column:2/4;color:var(--tx2);font-size:13px}
-.sec{padding:16px;border-bottom:1px solid var(--ln)}
-.sec:last-child{border-bottom:0}
-.sec h3{font-size:12px;font-weight:500;color:var(--tx3);margin:0 0 8px}
+.xsec{padding:16px;border-bottom:1px solid var(--ln)}
+.xsec:last-child{border-bottom:0}
+.xsec h3{font-size:12px;font-weight:500;color:var(--tx3);margin:0 0 8px}
 .evl{list-style:none;margin:0;padding:0}
 .evl li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:5px 0;font-size:13px}
 .evl .y{color:var(--ok)}.evl .n{color:var(--wa)}.evl .w{color:var(--tx3)}
@@ -532,10 +532,10 @@ const VIEWS = {
     $$('[data-x]').forEach(b => b.onclick = () => { S.excSel = b.dataset.x; VIEWS.exceptions(); });
     const done = S.exc[sel.id];
     $('#xd').innerHTML = `<div class="phd"><div><h2>${sel.v}</h2><div class="xs faint num">${sel.po} · ${money(sel.amt)}</div></div>${done ? '<span class="st ok">Resolved</span>' : `<span class="st ${sel.sev === 'er' ? 'er' : sel.sev === 'bl' ? 'bl' : 'wa'}">${sel.tag}</span>`}</div>
-      <div class="sec"><h3>What happened</h3><div>${sel.what}</div></div>
-      <div class="sec"><h3>Evidence</h3><ul class="evl">${sel.ev.map(([k, t]) => `<li><span class="${k}">${k === 'y' ? ic('check') : k === 'n' ? ic('alert') : ic('clock')}</span><span>${t}</span></li>`).join('')}</ul></div>
-      <div class="sec"><div class="rec"><div class="row" style="justify-content:space-between">${PV.sug('Billy recommends')}</div><p><b style="font-weight:600">${sel.rec}</b></p><p class="small muted">${sel.why}</p></div></div>
-      ${done ? `<div class="sec"><div class="outcome">${avatar('marcus', 'sm')}<div><b style="font-weight:500">${done.text}</b><div class="xs faint">Marcus Lee · Dec 5, 2026</div></div></div></div>` : `<div class="decide"><span class="xs faint" style="flex-basis:100%">Your decision</span><button class="btn" id="xa">${ic('check')}${sel.act}</button><button class="btn sec" id="xr">${ic('swap')}Reassign to ${sel.alt}</button></div>`}`;
+      <div class="xsec"><h3>What happened</h3><div>${sel.what}</div></div>
+      <div class="xsec"><h3>Evidence</h3><ul class="evl">${sel.ev.map(([k, t]) => `<li><span class="${k}">${k === 'y' ? ic('check') : k === 'n' ? ic('alert') : ic('clock')}</span><span>${t}</span></li>`).join('')}</ul></div>
+      <div class="xsec"><div class="rec"><div class="row" style="justify-content:space-between">${PV.sug('Billy recommends')}</div><p><b style="font-weight:600">${sel.rec}</b></p><p class="small muted">${sel.why}</p></div></div>
+      ${done ? `<div class="xsec"><div class="outcome">${avatar('marcus', 'sm')}<div><b style="font-weight:500">${done.text}</b><div class="xs faint">Marcus Lee · Dec 5, 2026</div></div></div></div>` : `<div class="decide"><span class="xs faint" style="flex-basis:100%">Your decision</span><button class="btn" id="xa">${ic('check')}${sel.act}</button><button class="btn sec" id="xr">${ic('swap')}Reassign to ${sel.alt}</button></div>`}`;
     const fin = (txt, kind) => { const id = sel.id; S.exc[id] = { text: txt, kind }; const next = excRows().find(x => !S.exc[x.id]); if (next) S.excSel = next.id; toast(kind === 'acc' ? 'Exception resolved' : 'Reassigned with the evidence attached', () => { delete S.exc[id]; S.excSel = id; S.excF = 'open'; render(); }); render(); };
     const xa = $('#xa'); if (xa) xa.onclick = () => fin(sel.done, 'acc');
     const xr = $('#xr'); if (xr) xr.onclick = () => fin(`Reassigned to ${sel.alt}, with the evidence attached`, 're');
